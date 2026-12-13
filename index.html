@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+HK:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261213-4" />
+  <link rel="stylesheet" href="./styles.css?v=20261213-5" />
 </head>
 <body>
   <div class="top-crimson-bar"></div>
@@ -45,13 +45,20 @@
       </div>
 
       <div class="masthead-actions">
-        <button type="button" class="btn btn-primary" id="btn-live-refresh" title="即時直接向 HSBC HK 及 Frankfurter 拉取最新匯率">
+        <button type="button" class="btn btn-primary" id="btn-live-refresh" title="即時直接向 HSBC HK 拉取最新匯率與行情">
           <span id="refresh-icon" aria-hidden="true">↻</span>
-          <span data-i18n="btnLiveRefresh">即時拉取牌價</span>
+          <span data-i18n="btnLiveRefresh">即時拉取</span>
         </button>
-        <button type="button" class="btn" id="btn-auto-poll" aria-pressed="false" title="每 60 秒自動拉取官方最新牌價並檢查到價提醒">
-          <span data-i18n="btnAutoPoll">60秒自動監察：關</span>
-        </button>
+        <div class="live-poll-control" title="選擇自動直連官方牌價之刷新秒數">
+          <select id="live-poll-select" class="select-control mono live-poll-select" aria-label="自動刷新秒數">
+            <option value="5">每 5 秒 (極速)</option>
+            <option value="10" selected>每 10 秒 (實時)</option>
+            <option value="30">每 30 秒</option>
+            <option value="60">每 60 秒</option>
+            <option value="0">關閉自動</option>
+          </select>
+          <span id="live-poll-countdown" class="mono live-countdown">10s</span>
+        </div>
         <button type="button" class="btn" id="btn-lang-toggle" title="切換繁體中文 / English">
           <span id="lang-label">EN</span>
         </button>
@@ -762,7 +769,7 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="./app.js?v=20261213-4" defer></script>
-  <script src="./stocks-shell.js?v=20261213-4" defer></script>
+  <script src="./app.js?v=20261213-5" defer></script>
+  <script src="./stocks-shell.js?v=20261213-5" defer></script>
 </body>
 </html>

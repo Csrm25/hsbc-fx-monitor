@@ -2356,6 +2356,7 @@
      Bootstrap
      ------------------------------------------------------------------------ */
   async function init() {
+    window.hsbcFxRefreshSilent = () => refreshLiveFromOfficialApis(true);
     applyTheme();
     registerServiceWorker();
     updateNotifyButtonState();

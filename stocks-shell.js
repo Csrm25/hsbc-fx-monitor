@@ -897,12 +897,90 @@
     });
   }
 
+  function setupSecondsLivePolling() {
+    const sel = document.getElementById("live-poll-select");
+    const cdEl = document.getElementById("live-poll-countdown");
+    if (!sel || !cdEl) return;
+
+    const POLL_KEY = "hsbc_fx_live_poll_sec_v1";
+    const saved = localStorage.getItem(POLL_KEY);
+    let intervalSec = saved !== null ? Number(saved) : 10;
+    if (![0, 5, 10, 30, 60].includes(intervalSec)) intervalSec = 10;
+    sel.value = String(intervalSec);
+
+    let remaining = intervalSec;
+    let tickTimer = null;
+
+    const updateBadge = () => {
+      if (intervalSec <= 0) {
+        cdEl.textContent = "OFF";
+        cdEl.classList.add("is-paused");
+      } else {
+        cdEl.textContent = `${remaining}s`;
+        cdEl.classList.remove("is-paused");
+      }
+    };
+
+    const triggerSync = () => {
+      // Silent live HSBC FX API pull + refresh latest stocks snapshot (no toast spam)
+      if (document.visibilityState === "hidden") return;
+      if (typeof window.hsbcFxRefreshSilent === "function") {
+        window.hsbcFxRefreshSilent();
+      }
+      loadStockData();
+    };
+
+    const restart = () => {
+      if (tickTimer) {
+        clearInterval(tickTimer);
+        tickTimer = null;
+      }
+      remaining = intervalSec;
+      updateBadge();
+      if (intervalSec <= 0) return;
+
+      tickTimer = setInterval(() => {
+        if (document.visibilityState === "hidden") return;
+        remaining -= 1;
+        if (remaining <= 0) {
+          remaining = intervalSec;
+          updateBadge();
+          triggerSync();
+        } else {
+          updateBadge();
+        }
+      }, 1000);
+    };
+
+    sel.addEventListener("change", () => {
+      intervalSec = Number(sel.value) || 0;
+      try {
+        localStorage.setItem(POLL_KEY, String(intervalSec));
+      } catch {
+        // ignore storage error
+      }
+      restart();
+      if (intervalSec > 0) triggerSync();
+    });
+
+    // Reset countdown whenever user manually clicks refresh
+    document.getElementById("btn-live-refresh")?.addEventListener("click", () => {
+      if (intervalSec > 0) {
+        remaining = intervalSec;
+        updateBadge();
+      }
+    });
+
+    restart();
+  }
+
   function init() {
     loadLocalPrefs();
     wireEvents();
     switchFxSubTab("rates");
     switchStockSubTab("market");
     loadStockData();
+    setupSecondsLivePolling();
 
     // On tablet & mobile widths, default FX rates sub-tab to HKD single table to keep viewport clean
     if (window.innerWidth <= 1080) {
