@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+HK:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261213-2" />
+  <link rel="stylesheet" href="./styles.css?v=20261213-3" />
 </head>
 <body>
   <div class="top-crimson-bar"></div>
@@ -78,16 +78,16 @@
 
   <main class="app-shell">
     <div id="tab-panel-fx" class="workspace-pane" role="tabpanel" aria-labelledby="workspace-tab-fx">
-    <!-- Quick Navigation & Timestamps -->
-    <nav class="section-nav" aria-label="功能分區導航">
-      <div class="nav-links">
-        <a class="nav-link" href="#section-analytics" data-i18n="navChartConv">走勢圖與 14 貨幣換算</a>
-        <a class="nav-link" href="#section-hkd-table" data-i18n="navHkdTable">HKD 基準牌價表 (13 幣)</a>
-        <a class="nav-link" href="#section-nzd-table" data-i18n="navNzdTable">NZD 交叉匯率表 (13 幣)</a>
-        <a class="nav-link" href="#section-alerts" data-i18n="navAlerts">目標價到價監察</a>
+    <!-- FX Sub-Tabs & Timestamps -->
+    <nav class="subtab-bar" aria-label="匯率功能子分頁">
+      <div class="subtab-pills" role="tablist">
+        <button type="button" class="subtab-btn is-active" data-fx-subtab="rates" role="tab" aria-selected="true">牌價總覽</button>
+        <button type="button" class="subtab-btn" data-fx-subtab="chart" role="tab" aria-selected="false">走勢分析</button>
+        <button type="button" class="subtab-btn" data-fx-subtab="converter" role="tab" aria-selected="false">14幣換算</button>
+        <button type="button" class="subtab-btn" data-fx-subtab="alerts" role="tab" aria-selected="false">到價監察</button>
       </div>
       <div class="meta-timestamps">
-        <span><span data-i18n="lblHsbcTime">HSBC 牌價時間：</span><strong class="mono" id="hsbc-quote-time">載入中...</strong></span>
+        <span><span data-i18n="lblHsbcTime">HSBC 牌價：</span><strong class="mono" id="hsbc-quote-time">載入中...</strong></span>
         <span><span data-i18n="lblSnapshotTime">每小時快照：</span><strong class="mono" id="snapshot-time">載入中...</strong></span>
       </div>
     </nav>
@@ -143,10 +143,10 @@
       </div>
     </section>
 
-    <!-- Analytical Top Deck: 7/30/90D Interactive Chart + 14-Currency Forex Club Converter -->
-    <section class="analytical-grid" id="section-analytics" aria-label="互動走勢圖與貨幣換算器">
-      <!-- Left: 7/30/90D Interactive Trend Chart -->
-      <article class="panel" id="section-chart">
+    <!-- FX Sub-Tab Panes: Chart & Converter -->
+    <section class="single-pane-grid" id="section-analytics" aria-label="互動走勢圖與貨幣換算器">
+      <!-- FX Sub-Tab: Chart -->
+      <article class="panel" id="section-chart" data-fx-pane="chart" hidden>
         <div class="panel-header">
           <div class="panel-title-wrap">
             <h2 data-i18n="chartTitle">7 / 30 / 90 日互動匯率走勢圖</h2>
@@ -237,8 +237,8 @@
         </div>
       </article>
 
-      <!-- Right: 14-Currency Converter with HSBC Forex Club Spread Discount -->
-      <article class="panel" id="section-converter">
+      <!-- FX Sub-Tab: 14-Currency Converter -->
+      <article class="panel converter-centered" id="section-converter" data-fx-pane="converter" hidden>
         <div class="panel-header">
           <div class="panel-title-wrap">
             <h2 data-i18n="convTitle">14 貨幣換算器（含 Forex Club 折扣）</h2>
@@ -370,8 +370,8 @@
       </article>
     </section>
 
-    <!-- Dual Benchmark Tables Controls + HKD Table + NZD Cross Table -->
-    <section class="tables-section" aria-label="HKD 基準牌價表與 NZD 交叉匯率表">
+    <!-- FX Sub-Tab (Default): Dual Benchmark Tables -->
+    <section class="tables-section" id="section-tables" data-fx-pane="rates" aria-label="HKD 基準牌價表與 NZD 交叉匯率表">
       <!-- Shared Table Filter & Display Toolbar -->
       <div class="table-controls-bar">
         <div class="controls-left">
@@ -479,8 +479,8 @@
       </article>
     </section>
 
-    <!-- Target Rate Alert & Price Monitoring Desk -->
-    <section class="alerts-section" id="section-alerts" aria-label="目標價到價監察">
+    <!-- FX Sub-Tab: Target Rate Alert & Price Monitoring Desk -->
+    <section class="alerts-section" id="section-alerts" data-fx-pane="alerts" hidden aria-label="目標價到價監察">
       <article class="panel">
         <div class="panel-header">
           <div class="panel-title-wrap">
@@ -586,29 +586,30 @@
 
     <!-- Second Workspace Tab: Live HKEX & US Stock Monitor -->
     <div id="tab-panel-stocks" class="workspace-pane" role="tabpanel" aria-labelledby="workspace-tab-stocks" hidden>
-      <div class="section-nav">
-        <div class="nav-links">
-          <span class="badge badge-info">港股 HKEX + 美股 US</span>
-          <span style="font-size:0.8rem; color:var(--text-secondary);">涵蓋 4 大港美指數及 16 隻核心港美股（GitHub Actions 每小時自動更新）</span>
+      <!-- Stock Sub-Tabs & Timestamp -->
+      <nav class="subtab-bar" aria-label="股票功能子分頁">
+        <div class="subtab-pills" role="tablist">
+          <button type="button" class="subtab-btn is-active" data-stock-subtab="market" role="tab" aria-selected="true">大市與自選</button>
+          <button type="button" class="subtab-btn" data-stock-subtab="chart" role="tab" aria-selected="false">個股走勢</button>
+          <button type="button" class="subtab-btn" data-stock-subtab="targets" role="tab" aria-selected="false">目標價管理</button>
         </div>
         <div class="meta-timestamps">
           <span>股票行情更新：<strong class="mono" id="stock-update-time">載入中...</strong></span>
         </div>
-      </div>
+      </nav>
 
-      <!-- 4 Major HKEX & US Index KPI Cards -->
+      <!-- 4 Major HKEX & US Index KPI Cards (Always visible as compact top anchor) -->
       <section class="kpi-strip" id="stock-indices-grid" aria-label="港美主要股市指數概覽">
         <!-- Populated dynamically by stocks-shell.js -->
       </section>
 
-      <!-- Stock Watchlist + Interactive Chart -->
-      <section class="analytical-grid" aria-label="港美自選股清單與互動走勢圖">
-        <!-- Left: Live HKEX & US Watchlist -->
+      <!-- Stock Sub-Tab 1 (Default): Full-Width HKEX & US Watchlist -->
+      <section class="single-pane-grid" data-stock-pane="market" aria-label="港美自選股監察清單">
         <article class="panel">
           <div class="panel-header">
             <div class="panel-title-wrap">
               <h2>港股 · 美股自選監察清單</h2>
-              <p>支援按市場篩選、搜尋代號、查看 52 週區間位置及設定個人目標買入價</p>
+              <p>28 隻核心港美股實時行情、52 週區間位置及目標價追蹤（點按「走勢」切換大圖）</p>
             </div>
             <div class="segmented" role="group" aria-label="市場篩選">
               <button type="button" class="seg-btn is-active" data-stock-market="ALL">全部</button>
@@ -619,15 +620,8 @@
 
           <div class="panel-body">
             <div class="stock-toolbar-row">
-              <input type="search" id="stock-search-input" class="input-control" placeholder="搜尋港美股 (例: 0005, 騰訊, NVDA, ETF...)" aria-label="搜尋港美股" />
+              <input type="search" id="stock-search-input" class="input-control" placeholder="搜尋港美股 (例: 0005, 騰訊, 小米, NVDA, ETF...)" aria-label="搜尋港美股" />
             </div>
-
-            <form class="stock-add-form" id="stock-add-form">
-              <input type="text" id="stock-symbol-input" class="input-control mono" placeholder="代號 (0005.HK / NVDA)" required />
-              <input type="text" id="stock-name-input" class="input-control" placeholder="名稱（選填）" />
-              <input type="number" id="stock-target-input" class="input-control mono" step="any" placeholder="目標買入價" />
-              <button type="submit" class="btn btn-primary">+ 加入 / 設目標</button>
-            </form>
 
             <div class="table-scroll">
               <table class="fx-table" style="min-width: 660px;">
@@ -648,12 +642,14 @@
           </div>
 
           <div class="table-footnote">
-            <span>港股直接輸入數字如 <code>0005</code> 會自動補全 <code>.HK</code>；美股直接輸入代號如 <code>AAPL</code> / <code>NVDA</code>。</span>
-            <span class="mono" id="stock-watchlist-count">16 隻港美股</span>
+            <span>涵蓋 14 隻港股（HKEX）及 14 隻美股（US），每小時由 GitHub Actions 自動更新。</span>
+            <span class="mono" id="stock-watchlist-count">28 隻港美股</span>
           </div>
         </article>
+      </section>
 
-        <!-- Right: Interactive Stock Canvas Chart -->
+      <!-- Stock Sub-Tab 2: Full-Width Interactive Stock Chart -->
+      <section class="single-pane-grid" data-stock-pane="chart" hidden aria-label="港美個股互動走勢圖">
         <article class="panel">
           <div class="panel-header">
             <div class="panel-title-wrap">
@@ -669,6 +665,10 @@
           </div>
 
           <div class="panel-body">
+            <div class="stock-quick-chips" id="stock-quick-chips" aria-label="熱門港美股快捷切換">
+              <!-- Populated dynamically -->
+            </div>
+
             <div class="chart-readout-bar">
               <div>
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -721,6 +721,30 @@
           </div>
         </article>
       </section>
+
+      <!-- Stock Sub-Tab 3: Add Custom Stock & Target Buy Price Manager -->
+      <section class="single-pane-grid" data-stock-pane="targets" hidden aria-label="新增自選股與目標買入價管理">
+        <article class="panel">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h2>新增港美股與目標買入價管理</h2>
+              <p>設定個人心水目標價，到價時會自動標示綠色「已到價」徽章</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <form class="stock-add-form" id="stock-add-form">
+              <input type="text" id="stock-symbol-input" class="input-control mono" placeholder="代號 (例: 0005 / NVDA)" required />
+              <input type="text" id="stock-name-input" class="input-control" placeholder="名稱（選填）" />
+              <input type="number" id="stock-target-input" class="input-control mono" step="any" placeholder="目標買入價" />
+              <button type="submit" class="btn btn-primary">+ 加入 / 更新目標</button>
+            </form>
+
+            <div class="targets-summary-grid" id="stock-targets-summary">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </article>
+      </section>
     </div><!-- /#tab-panel-stocks -->
 
     <footer class="site-footer">
@@ -738,7 +762,7 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="./app.js?v=20261213-2" defer></script>
-  <script src="./stocks-shell.js?v=20261213-2" defer></script>
+  <script src="./app.js?v=20261213-3" defer></script>
+  <script src="./stocks-shell.js?v=20261213-3" defer></script>
 </body>
 </html>

@@ -1527,3 +1527,186 @@ input:focus-visible {
     grid-column: 1 / -1;
   }
 }
+
+/* ==========================================================================
+   Sub-Tabs Architecture & Dedicated Tablet (iPad 641px–1180px) Layout
+   ========================================================================== */
+
+.subtab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 14px 0 8px;
+}
+
+.subtab-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 4px;
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.subtab-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.83rem;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.subtab-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+}
+
+.subtab-btn.is-active {
+  background: var(--brand-crimson);
+  color: #ffffff;
+  box-shadow: 0 2px 6px hsla(355, 100%, 43%, 0.25);
+}
+
+/* Single-Focus Sub-Tab Pane Layouts */
+.single-pane-grid {
+  display: block;
+  margin-top: 16px;
+}
+
+.converter-centered {
+  max-width: 720px;
+  margin: 16px auto 0;
+}
+
+.stock-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.targets-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.target-mini-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.target-mini-card.is-hit {
+  border-color: var(--positive);
+  background: var(--positive-bg);
+}
+
+/* Tablet Specific Optimizations (iPad Portrait 768px & Landscape 1024px-1180px) */
+@media (min-width: 641px) and (max-width: 1180px) {
+  .app-shell {
+    padding: 0 18px calc(52px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .masthead-inner {
+    padding: 12px 18px;
+    gap: 10px;
+  }
+
+  .brand-titles h1 {
+    font-size: 1.08rem;
+  }
+
+  /* Keep KPI cards cleanly 2x2 on tablet so numbers never wrap or truncate */
+  .kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .kpi-main {
+    font-size: 1.24rem;
+  }
+
+  /* Full-width spacious chart height on tablet */
+  .chart-canvas-wrap {
+    height: 320px;
+  }
+
+  /* Cleaner tablet sub-tab bar */
+  .subtab-bar {
+    gap: 10px;
+  }
+
+  .subtab-btn {
+    padding: 8px 16px;
+    font-size: 0.86rem;
+  }
+
+  /* Compact table padding so 9-column FX tables fit iPad landscape & minimize scroll on portrait */
+  .fx-table {
+    font-size: 0.79rem;
+    min-width: 700px;
+  }
+
+  .fx-table thead th,
+  .fx-table tbody td {
+    padding: 8px 8px;
+  }
+
+  .fx-table thead th:first-child,
+  .fx-table tbody td:first-child {
+    padding-left: 12px;
+  }
+
+  .ccy-badge {
+    width: 34px;
+    height: 26px;
+    font-size: 0.7rem;
+  }
+
+  .ccy-name-secondary {
+    display: none;
+  }
+
+  /* Alerts layout stacks nicely on tablet portrait, 2-col on landscape */
+  .alerts-layout {
+    grid-template-columns: 320px 1fr;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 860px) {
+  .alerts-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .subtab-pills {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .subtab-btn {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 8px 8px;
+    font-size: 0.78rem;
+  }
+}

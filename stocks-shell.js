@@ -561,20 +561,122 @@
     }
   }
 
+  const QUICK_STOCK_SYMBOLS = [
+    "^HSI",
+    "^GSPC",
+    "0005.HK",
+    "0700.HK",
+    "9988.HK",
+    "1810.HK",
+    "2800.HK",
+    "NVDA",
+    "AAPL",
+    "TSLA",
+    "SPY",
+    "QQQ",
+  ];
+
+  function switchFxSubTab(subtab) {
+    const valid = ["rates", "chart", "converter", "alerts"].includes(subtab) ? subtab : "rates";
+    document.querySelectorAll("[data-fx-subtab]").forEach((btn) => {
+      const active = btn.dataset.fxSubtab === valid;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll("[data-fx-pane]").forEach((pane) => {
+      pane.hidden = pane.dataset.fxPane !== valid;
+    });
+    const analyticsWrap = document.getElementById("section-analytics");
+    if (analyticsWrap) {
+      analyticsWrap.hidden = valid !== "chart" && valid !== "converter";
+    }
+    if (valid === "chart") {
+      requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+    }
+  }
+
+  function switchStockSubTab(subtab) {
+    const valid = ["market", "chart", "targets"].includes(subtab) ? subtab : "market";
+    document.querySelectorAll("[data-stock-subtab]").forEach((btn) => {
+      const active = btn.dataset.stockSubtab === valid;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll("[data-stock-pane]").forEach((pane) => {
+      pane.hidden = pane.dataset.stockPane !== valid;
+    });
+    if (valid === "chart") {
+      requestAnimationFrame(() => drawStockChart());
+    }
+  }
+
+  function renderQuickStockChips() {
+    const wrap = document.getElementById("stock-quick-chips");
+    if (!wrap) return;
+    wrap.innerHTML = QUICK_STOCK_SYMBOLS.filter((s) => state.bySymbol[s])
+      .map((sym) => {
+        const item = state.bySymbol[sym];
+        const active = state.activeSymbol === sym;
+        const label = item.short || item.symbol;
+        return `<button type="button" class="chip mono ${active ? "is-active" : ""}" data-quick-stock="${escapeHtml(sym)}">${escapeHtml(label)} ${escapeHtml(item.nameZh || "")}</button>`;
+      })
+      .join("");
+  }
+
+  function renderTargetsSummary() {
+    const grid = document.getElementById("stock-targets-summary");
+    if (!grid) return;
+    const entries = Object.entries(state.targets).filter(([, v]) => Number.isFinite(Number(v)) && Number(v) > 0);
+    if (!entries.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">尚未設定任何股票目標買入價，可於上方表單或自選清單點按「目標」新增。</div>`;
+      return;
+    }
+    grid.innerHTML = entries
+      .map(([sym, tVal]) => {
+        const info = state.bySymbol[sym];
+        const price = info?.price ?? null;
+        const hit = price != null && price <= Number(tVal);
+        const dist = price != null ? ((price - Number(tVal)) / Number(tVal)) * 100 : null;
+        return `<div class="target-mini-card ${hit ? "is-hit" : ""}">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong class="mono">${escapeHtml(sym)} · ${escapeHtml(info?.nameZh || "自訂")}</strong>
+            ${hit ? '<span class="badge badge-pos">已到價</span>' : '<span class="badge badge-neutral">監察中</span>'}
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:0.82rem;">
+            <span>現價：<strong class="mono">${price != null ? formatNum(price) : "—"}</strong></span>
+            <span>目標：<strong class="mono">≤ ${formatNum(tVal)}</strong></span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:2px;">
+            <span class="stat-sub mono">${dist != null ? `距離目標 ${formatPct(dist)}` : "等待數據"}</span>
+            <div class="row-actions">
+              ${info ? `<button type="button" class="btn btn-sm js-target-chart" data-symbol="${escapeHtml(sym)}">看圖</button>` : ""}
+              <button type="button" class="btn btn-sm js-target-del" data-symbol="${escapeHtml(sym)}">移除</button>
+            </div>
+          </div>
+        </div>`;
+      })
+      .join("");
+  }
+
   function renderAllStocks() {
     renderIndices();
     renderWatchlist();
+    renderQuickStockChips();
+    renderTargetsSummary();
     updateStockChartHeader();
     if (state.activeTab === "stocks") {
       drawStockChart();
     }
   }
 
-  function selectStock(symbol) {
+  function selectStock(symbol, openChartTab = false) {
     if (!state.bySymbol[symbol]) return;
     state.activeSymbol = symbol;
     state.hoverIndex = null;
     renderAllStocks();
+    if (openChartTab) {
+      switchStockSubTab("chart");
+    }
   }
 
   function wireEvents() {
@@ -582,9 +684,58 @@
       btn.addEventListener("click", () => switchWorkspaceTab(btn.dataset.workspaceTab));
     });
 
+    // FX Sub-Tabs
+    document.querySelectorAll("[data-fx-subtab]").forEach((btn) => {
+      btn.addEventListener("click", () => switchFxSubTab(btn.dataset.fxSubtab));
+    });
+
+    // Auto-switch FX sub-tabs when user clicks cross-section actions
+    document.getElementById("kpi-usd-hkd")?.addEventListener("click", () => switchFxSubTab("chart"));
+    document.getElementById("kpi-nzd-hkd")?.addEventListener("click", () => switchFxSubTab("chart"));
+    document.getElementById("kpi-nzd-usd")?.addEventListener("click", () => switchFxSubTab("chart"));
+    document.getElementById("kpi-alerts-card")?.addEventListener("click", () => switchFxSubTab("alerts"));
+    document.getElementById("btn-conv-view-chart")?.addEventListener("click", () => switchFxSubTab("chart"));
+    document.getElementById("btn-conv-add-alert")?.addEventListener("click", () => switchFxSubTab("alerts"));
+    document.getElementById("btn-chart-to-alert")?.addEventListener("click", () => switchFxSubTab("alerts"));
+    document.getElementById("alerts-list-container")?.addEventListener("click", (e) => {
+      if (e.target.closest(".js-alert-chart")) switchFxSubTab("chart");
+    });
+
+    const wireFxTableSubtabJump = (e) => {
+      if (e.target.closest(".js-row-chart")) switchFxSubTab("chart");
+      else if (e.target.closest(".js-row-conv")) switchFxSubTab("converter");
+      else if (e.target.closest(".js-row-alert")) switchFxSubTab("alerts");
+    };
+    document.getElementById("hkd-table-body")?.addEventListener("click", wireFxTableSubtabJump);
+    document.getElementById("nzd-table-body")?.addEventListener("click", wireFxTableSubtabJump);
+
+    // Stock Sub-Tabs
+    document.querySelectorAll("[data-stock-subtab]").forEach((btn) => {
+      btn.addEventListener("click", () => switchStockSubTab(btn.dataset.stockSubtab));
+    });
+
     document.getElementById("stock-indices-grid")?.addEventListener("click", (e) => {
       const tile = e.target.closest("[data-select-stock]");
-      if (tile) selectStock(tile.dataset.selectStock);
+      if (tile) selectStock(tile.dataset.selectStock, true);
+    });
+
+    document.getElementById("stock-quick-chips")?.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-quick-stock]");
+      if (chip) selectStock(chip.dataset.quickStock, false);
+    });
+
+    document.getElementById("stock-targets-summary")?.addEventListener("click", (e) => {
+      const ch = e.target.closest(".js-target-chart");
+      if (ch) {
+        selectStock(ch.dataset.symbol, true);
+        return;
+      }
+      const del = e.target.closest(".js-target-del");
+      if (del) {
+        delete state.targets[del.dataset.symbol];
+        saveLocalPrefs();
+        renderAllStocks();
+      }
     });
 
     document.querySelectorAll("[data-stock-market]").forEach((btn) => {
@@ -632,8 +783,6 @@
           { symbol, market, nameZh, ccy },
           ...state.customStocks.filter((s) => s.symbol !== symbol),
         ];
-      } else {
-        selectStock(symbol);
       }
 
       saveLocalPrefs();
@@ -646,7 +795,7 @@
     document.getElementById("stock-watchlist-body")?.addEventListener("click", (e) => {
       const chartBtn = e.target.closest(".js-stock-chart");
       if (chartBtn) {
-        selectStock(chartBtn.dataset.symbol);
+        selectStock(chartBtn.dataset.symbol, true);
         return;
       }
       const rmBtn = e.target.closest(".js-stock-remove");
@@ -710,7 +859,14 @@
   function init() {
     loadLocalPrefs();
     wireEvents();
+    switchFxSubTab("rates");
+    switchStockSubTab("market");
     loadStockData();
+
+    // On tablet & mobile widths, default FX rates sub-tab to HKD single table to keep viewport clean
+    if (window.innerWidth <= 1080) {
+      document.getElementById("view-hkd-only")?.click();
+    }
 
     if (window.location.hash === "#stocks") {
       switchWorkspaceTab("stocks");
@@ -719,3 +875,4 @@
 
   document.addEventListener("DOMContentLoaded", init);
 })();
+
