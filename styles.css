@@ -2142,3 +2142,62 @@ input:focus-visible {
 [hidden] {
   display: none !important;
 }
+
+/* Free Any-Stock Live Lookup Bar (Twelve Data API) */
+.stock-lookup-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stock-lookup-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.stock-lookup-form input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.td-key-drawer {
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.td-key-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.td-key-row input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.td-key-hint {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.td-key-hint a {
+  color: var(--brand-crimson);
+  font-weight: 600;
+}
+
+.stock-lookup-status {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}

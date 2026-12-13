@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+HK:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261213-10" />
+  <link rel="stylesheet" href="./styles.css?v=20261213-11" />
 </head>
 <body>
   <div class="top-crimson-bar"></div>
@@ -657,8 +657,39 @@
           </div>
 
           <div class="panel-body">
+            <div class="stock-lookup-box">
+              <form class="stock-lookup-form" id="stock-live-lookup-form">
+                <input
+                  type="text"
+                  id="stock-live-symbol-input"
+                  class="input-control mono"
+                  placeholder="自由查任何港美股 (例: 0011.HK / DIS / KO / COIN)"
+                  aria-label="即時查詢任何港美股代號"
+                />
+                <button type="submit" class="btn btn-primary" id="btn-stock-live-lookup">即時查價與畫圖</button>
+                <button type="button" class="btn" id="btn-toggle-td-key" title="設定免費 Twelve Data API Key 以解鎖全球港美股即時查詢">🔑 API Key</button>
+              </form>
+              <div class="td-key-drawer" id="td-key-drawer" hidden>
+                <div class="td-key-row">
+                  <input
+                    type="password"
+                    id="td-api-key-input"
+                    class="input-control mono"
+                    placeholder="貼上你的免費 Twelve Data API Key（只儲存於本機瀏覽器）"
+                    autocomplete="off"
+                  />
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-save-td-key">儲存 Key</button>
+                  <button type="button" class="btn btn-sm" id="btn-clear-td-key">清除</button>
+                </div>
+                <div class="td-key-hint">
+                  未有 Key？去 <a href="https://twelvedata.com/register" target="_blank" rel="noopener noreferrer">twelvedata.com</a> 免費註冊（唔使信用卡），複製 API Key 貼喺上面即可自由查任何美股同港股！
+                </div>
+              </div>
+              <div class="stock-lookup-status mono" id="stock-lookup-status" hidden></div>
+            </div>
+
             <div class="stock-toolbar-row">
-              <input type="search" id="stock-search-input" class="input-control" placeholder="搜尋港美股 (例: 0005, 騰訊, 小米, NVDA, ETF...)" aria-label="搜尋港美股" />
+              <input type="search" id="stock-search-input" class="input-control" placeholder="篩選清單內港美股 (例: 0005, 騰訊, 小米, NVDA, ETF...)" aria-label="搜尋港美股" />
             </div>
 
             <div class="table-scroll">
@@ -819,7 +850,7 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="./app.js?v=20261213-10" defer></script>
-  <script src="./stocks-shell.js?v=20261213-10" defer></script>
+  <script src="./app.js?v=20261213-11" defer></script>
+  <script src="./stocks-shell.js?v=20261213-11" defer></script>
 </body>
 </html>
