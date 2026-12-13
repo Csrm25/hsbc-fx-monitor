@@ -1703,12 +1703,10 @@
         if (hit && !alert.notified && allowNotify) {
           newlyTriggered++;
           alert.notified = true;
-          if ("Notification" in window && Notification.permission === "granted") {
-            new Notification(`HSBC 匯率到價提醒：${alert.base}/${alert.quote}`, {
-              body: `現價 ${formatRate(current)} 已達目標 ${alert.condition === "lte" ? "≤" : "≥"} ${formatRate(alert.target)}`,
-              icon: "./favicon.svg",
-            });
-          }
+          sendSystemNotification(
+            `HSBC 匯率到價提醒：${alert.base}/${alert.quote}`,
+            `現價 ${formatRate(current)} 已達目標 ${alert.condition === "lte" ? "≤" : "≥"} ${formatRate(alert.target)}`
+          );
         }
         if (!hit) {
           alert.notified = false;
@@ -2243,23 +2241,97 @@
 
     document.getElementById("btn-enable-notify")?.addEventListener("click", async () => {
       if (!("Notification" in window)) {
-        showToast("此瀏覽器環境不支援桌面 Notification API");
+        if (isIosDevice() && !isStandalonePwa()) {
+          showToast(
+            "iPhone 啟用通知步驟：請喺 Safari 撳底部「分享 (⎋)」→「加入主畫面」，再由主畫面圖示打開 App，就可以啟用到價通知！",
+            "info"
+          );
+        } else {
+          showToast("此瀏覽器暫不支援系統通知（建議使用 Safari 主畫面 App 或 Chrome / Edge）");
+        }
         return;
       }
-      const perm = await Notification.requestPermission();
-      updateNotifyButtonState();
-      if (perm === "granted") {
-        showToast("已啟用瀏覽器桌面到價通知", "success");
+
+      if (Notification.permission === "granted") {
+        await sendSystemNotification("HSBC 匯率監察空間", "系統到價通知運作正常！");
+        showToast("已發送測試通知", "success");
+        return;
+      }
+
+      try {
+        const perm = await Notification.requestPermission();
+        updateNotifyButtonState();
+        if (perm === "granted") {
+          await sendSystemNotification("HSBC 匯率監察空間", "已成功啟用到價通知！");
+          showToast("已啟用系統到價通知", "success");
+        } else if (perm === "denied") {
+          showToast("通知權限已被封鎖，請喺手機／瀏覽器設定重新開啟通知權限");
+        }
+      } catch (err) {
+        showToast(`未能啟用通知：${err.message}`);
       }
     });
+  }
+
+  function isIosDevice() {
+    const ua = navigator.userAgent || "";
+    return /iP(hone|ad|od)/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+
+  function isStandalonePwa() {
+    return (
+      window.matchMedia?.("(display-mode: standalone)")?.matches ||
+      window.navigator.standalone === true
+    );
+  }
+
+  async function registerServiceWorker() {
+    if (!("serviceWorker" in navigator)) return null;
+    try {
+      return await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+    } catch {
+      return null;
+    }
+  }
+
+  async function sendSystemNotification(title, body) {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const options = {
+      body,
+      icon: "./favicon.svg",
+      badge: "./favicon.svg",
+      tag: "hsbc-fx-alert",
+    };
+    try {
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        if (reg && typeof reg.showNotification === "function") {
+          await reg.showNotification(title, options);
+          return;
+        }
+      }
+      new Notification(title, options);
+    } catch {
+      // ignore notification constructor restriction
+    }
   }
 
   function updateNotifyButtonState() {
     const lbl = document.getElementById("lbl-notify-perm");
     const btn = document.getElementById("btn-enable-notify");
-    if (!lbl || !btn || !("Notification" in window)) return;
+    if (!lbl || !btn) return;
+
+    if (!("Notification" in window)) {
+      if (isIosDevice() && !isStandalonePwa()) {
+        lbl.textContent = "iPhone 啟用通知（需加入主畫面）";
+      } else {
+        lbl.textContent = "此瀏覽器不支援通知";
+      }
+      return;
+    }
+
     if (Notification.permission === "granted") {
-      lbl.textContent = "瀏覽器通知：已啟用";
+      lbl.textContent = "通知已啟用（按此測試）";
       btn.classList.add("btn-active");
     } else if (Notification.permission === "denied") {
       lbl.textContent = "瀏覽器通知：已封鎖";
@@ -2271,6 +2343,7 @@
      ------------------------------------------------------------------------ */
   async function init() {
     applyTheme();
+    registerServiceWorker();
     updateNotifyButtonState();
     wireEvents();
 

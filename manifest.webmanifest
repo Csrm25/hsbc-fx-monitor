@@ -1,0 +1,18 @@
+{
+  "name": "HSBC 匯率監察空間",
+  "short_name": "HSBC 匯率",
+  "description": "HKD 及 NZD 14 貨幣電匯現鈔牌價、Forex Club 換算器、目標價到價監察與 90 日走勢",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f8fa",
+  "theme_color": "#db0011",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
