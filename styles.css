@@ -2010,3 +2010,130 @@ input:focus-visible {
     justify-content: flex-start;
   }
 }
+
+/* ==========================================================================
+   Fix #stock-trend-canvas Retina Scaling + Sleek Terminal UI Polish
+   ========================================================================== */
+
+/* CRITICAL FIX: Constrain #stock-trend-canvas to 100% of wrapper so 2x/3x DPR never scales it 2x-3x */
+#stock-trend-canvas,
+#trend-canvas,
+#stock-rsi-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+}
+
+/* Single-Row Sleek Scrollable Quick Chips on All Screens (No 2-row clutter) */
+.quick-pairs,
+.stock-quick-chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 94%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 94%, transparent 100%);
+}
+
+.quick-pairs::-webkit-scrollbar,
+.stock-quick-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.quick-pairs .chip,
+.stock-quick-chips .chip {
+  flex-shrink: 0;
+  padding: 5px 11px;
+  font-size: 0.75rem;
+  border-radius: 8px;
+}
+
+/* Refined Dark & Light Financial Terminal Surface Contrast */
+[data-theme="dark"] {
+  --bg-canvas: hsl(220, 24%, 7%);
+  --bg-surface: hsl(220, 20%, 10.5%);
+  --bg-subtle: hsl(220, 18%, 14%);
+  --bg-hover: hsl(220, 17%, 17.5%);
+  --border-subtle: hsl(220, 15%, 18.5%);
+  --border-strong: hsl(220, 14%, 27%);
+}
+
+.panel {
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.panel-header {
+  padding: 13px 18px 11px;
+}
+
+.panel-body {
+  padding: 14px 18px 16px;
+}
+
+/* Sleeker Chart Readout Bar */
+.chart-readout-bar {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+}
+
+.chart-current-rate {
+  font-size: 1.38rem;
+  letter-spacing: -0.025em;
+}
+
+/* Balanced Chart + RSI Vertical Rhythm so Everything Fits Cleanly on iPad & Desktop */
+.chart-canvas-wrap,
+[data-stock-pane="chart"] .chart-canvas-wrap {
+  height: clamp(210px, 34vh, 320px);
+}
+
+.rsi-canvas-wrap {
+  height: clamp(72px, 11vh, 96px);
+}
+
+.chart-stats-grid {
+  margin-top: 12px;
+  padding-top: 12px;
+  gap: 10px;
+}
+
+.stat-item {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 8px 11px;
+}
+
+.stat-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.stat-value {
+  font-size: 0.9rem;
+}
+
+/* Sleek Segmented Controls */
+.segmented {
+  border-radius: 8px;
+  padding: 3px;
+}
+
+.seg-btn {
+  border-radius: 6px;
+  font-size: 0.76rem;
+}
+
+.seg-btn.is-active {
+  background: var(--bg-surface);
+  color: var(--brand-crimson);
+  font-weight: 700;
+}
