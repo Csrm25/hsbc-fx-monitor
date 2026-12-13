@@ -141,29 +141,66 @@ def fetch_symbol(entry: dict[str, Any], retries: int = 2) -> dict[str, Any] | No
     return None
 
 
+def load_existing(path: pathlib.Path) -> tuple[dict[str, Any], dict[str, Any]]:
+    if not path.exists():
+        return {}, {}
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        idx_map = {item["symbol"]: item for item in raw.get("indices", []) if item.get("symbol")}
+        stk_map = {item["symbol"]: item for item in raw.get("stocks", []) if item.get("symbol")}
+        return idx_map, stk_map
+    except Exception:
+        return {}, {}
+
+
 def main() -> int:
     repo_root = pathlib.Path(__file__).resolve().parent.parent
     out_path = repo_root / "data" / "stocks-data.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
+    # Optional --markets HKEX,US argument (defaults to both)
+    target_markets = {"HKEX", "US"}
+    for i, arg in enumerate(sys.argv[1:]):
+        if arg == "--markets" and i + 2 <= len(sys.argv[1:]):
+            raw_m = sys.argv[i + 2].strip()
+            if raw_m:
+                target_markets = {m.strip().upper() for m in raw_m.split(",") if m.strip()}
+        elif arg.startswith("--markets="):
+            raw_m = arg.split("=", 1)[1].strip()
+            if raw_m:
+                target_markets = {m.strip().upper() for m in raw_m.split(",") if m.strip()}
+
     now_utc = dt.datetime.now(dt.timezone.utc)
     now_hkt = now_utc.astimezone(dt.timezone(dt.timedelta(hours=8)))
+    existing_idx, existing_stk = load_existing(out_path)
 
-    print("[info] Fetching HKEX & US major indices...")
+    print(f"[info] Updating markets: {', '.join(sorted(target_markets))}")
+
     indices_data = []
     for item in INDICES:
-        res = fetch_symbol(item)
-        if res:
-            indices_data.append(res)
-        time.sleep(0.15)
+        sym = item["symbol"]
+        if item["market"] in target_markets or sym not in existing_idx:
+            res = fetch_symbol(item)
+            if res:
+                indices_data.append(res)
+            elif sym in existing_idx:
+                indices_data.append(existing_idx[sym])
+            time.sleep(0.12)
+        else:
+            indices_data.append(existing_idx[sym])
 
-    print("[info] Fetching HKEX & US core stocks...")
     stocks_data = []
     for item in STOCKS:
-        res = fetch_symbol(item)
-        if res:
-            stocks_data.append(res)
-        time.sleep(0.15)
+        sym = item["symbol"]
+        if item["market"] in target_markets or sym not in existing_stk:
+            res = fetch_symbol(item)
+            if res:
+                stocks_data.append(res)
+            elif sym in existing_stk:
+                stocks_data.append(existing_stk[sym])
+            time.sleep(0.12)
+        else:
+            stocks_data.append(existing_stk[sym])
 
     if not indices_data and not stocks_data:
         print("[error] No stock data fetched; keeping existing file if present.", file=sys.stderr)
@@ -175,6 +212,7 @@ def main() -> int:
             "generatedAtHkt": now_hkt.strftime("%Y-%m-%d %H:%M:%S HKT"),
             "source": "Yahoo Finance Chart API (HKEX & US)",
             "markets": ["HKEX", "US"],
+            "updatedMarkets": sorted(target_markets),
             "indicesCount": len(indices_data),
             "stocksCount": len(stocks_data),
         },
