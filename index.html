@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+HK:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261213-5" />
+  <link rel="stylesheet" href="./styles.css?v=20261213-6" />
 </head>
 <body>
   <div class="top-crimson-bar"></div>
@@ -605,6 +605,37 @@
         </div>
       </nav>
 
+      <!-- CNN Fear & Greed Index Banner (Visible immediately on entering Stocks tab) -->
+      <section class="cnn-fg-card" id="cnn-fg-card" aria-label="CNN 恐懼與貪婪指數">
+        <div class="cnn-fg-left">
+          <div class="cnn-fg-title-row">
+            <span class="cnn-fg-label">CNN 恐懼與貪婪指數 (Fear &amp; Greed Index)</span>
+            <span class="badge mono" id="cnn-fg-rating-badge">載入中...</span>
+          </div>
+          <div class="cnn-fg-gauge-row">
+            <span class="cnn-fg-score mono" id="cnn-fg-score">--</span>
+            <div class="cnn-fg-bar-wrap">
+              <div class="cnn-fg-bar">
+                <span class="cnn-fg-marker" id="cnn-fg-marker" style="left:50%"></span>
+              </div>
+              <div class="cnn-fg-scale">
+                <span>0 極度恐懼</span>
+                <span>25 恐懼</span>
+                <span>50 中性</span>
+                <span>75 貪婪</span>
+                <span>100 極度貪婪</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="cnn-fg-history" id="cnn-fg-history">
+          <div class="cnn-fg-hist-item"><span>昨日</span><strong class="mono" id="cnn-fg-prev">--</strong></div>
+          <div class="cnn-fg-hist-item"><span>1週前</span><strong class="mono" id="cnn-fg-1w">--</strong></div>
+          <div class="cnn-fg-hist-item"><span>1月前</span><strong class="mono" id="cnn-fg-1m">--</strong></div>
+          <div class="cnn-fg-hist-item"><span>1年前</span><strong class="mono" id="cnn-fg-1y">--</strong></div>
+        </div>
+      </section>
+
       <!-- 4 Major HKEX & US Index KPI Cards (Always visible as compact top anchor) -->
       <section class="kpi-strip" id="stock-indices-grid" aria-label="港美主要股市指數概覽">
         <!-- Populated dynamically by stocks-shell.js -->
@@ -616,7 +647,7 @@
           <div class="panel-header">
             <div class="panel-title-wrap">
               <h2>港股 · 美股自選監察清單</h2>
-              <p>28 隻核心港美股實時行情、52 週區間位置及目標價追蹤（點按「走勢」切換大圖）</p>
+              <p>28 隻核心港美股實時行情、RSI(14)、52 週位置及目標價追蹤（點按「走勢」切換大圖）</p>
             </div>
             <div class="segmented" role="group" aria-label="市場篩選">
               <button type="button" class="seg-btn is-active" data-stock-market="ALL">全部</button>
@@ -631,12 +662,13 @@
             </div>
 
             <div class="table-scroll">
-              <table class="fx-table" style="min-width: 660px;">
+              <table class="fx-table" style="min-width: 700px;">
                 <thead>
                   <tr>
                     <th>股票 / 市場</th>
                     <th>最新股價</th>
                     <th>今日升跌</th>
+                    <th>RSI(14)</th>
                     <th>52週位置</th>
                     <th>目標買入價</th>
                     <th>近1月走勢</th>
@@ -649,25 +681,29 @@
           </div>
 
           <div class="table-footnote">
-            <span>涵蓋 14 隻港股（HKEX）及 14 隻美股（US），每小時由 GitHub Actions 自動更新。</span>
+            <span>涵蓋 14 隻港股（HKEX）及 14 隻美股（US），RSI ≥ 70 為超買、≤ 30 為超賣。</span>
             <span class="mono" id="stock-watchlist-count">28 隻港美股</span>
           </div>
         </article>
       </section>
 
-      <!-- Stock Sub-Tab 2: Full-Width Interactive Stock Chart -->
-      <section class="single-pane-grid" data-stock-pane="chart" hidden aria-label="港美個股互動走勢圖">
+      <!-- Stock Sub-Tab 2: Full-Width Interactive Stock Chart + RSI(14) Sub-Panel -->
+      <section class="single-pane-grid" data-stock-pane="chart" hidden aria-label="港美個股互動走勢圖與 RSI">
         <article class="panel">
           <div class="panel-header">
             <div class="panel-title-wrap">
-              <h2><span class="mono" id="stock-chart-active-symbol">0005.HK</span> 互動走勢圖</h2>
+              <h2><span class="mono" id="stock-chart-active-symbol">0005.HK</span> 互動走勢與 RSI(14)</h2>
               <p id="stock-chart-active-name">載入中...</p>
             </div>
-            <div class="segmented" role="group" aria-label="股票圖表週期">
+            <div class="segmented stock-range-strip" role="group" aria-label="股票圖表週期">
+              <button type="button" class="seg-btn" data-stock-range="5D">5D</button>
               <button type="button" class="seg-btn" data-stock-range="1M">1M</button>
               <button type="button" class="seg-btn is-active" data-stock-range="3M">3M</button>
               <button type="button" class="seg-btn" data-stock-range="6M">6M</button>
+              <button type="button" class="seg-btn" data-stock-range="YTD">YTD</button>
               <button type="button" class="seg-btn" data-stock-range="1Y">1Y</button>
+              <button type="button" class="seg-btn" data-stock-range="3Y">3Y</button>
+              <button type="button" class="seg-btn" data-stock-range="5Y">5Y</button>
             </div>
           </div>
 
@@ -677,14 +713,13 @@
             </div>
 
             <div class="chart-readout-bar">
-              <div>
-                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <span class="chart-current-rate mono" id="stock-chart-price">--</span>
-                  <span class="badge mono badge-neutral" id="stock-chart-change-badge">--</span>
-                </div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="chart-current-rate mono" id="stock-chart-price">--</span>
+                <span class="badge mono badge-neutral" id="stock-chart-change-badge">--</span>
+                <span class="badge mono badge-neutral" id="stock-chart-rsi-badge">RSI --</span>
               </div>
               <div class="chart-hover-detail mono" id="stock-chart-hover">
-                移動滑鼠或輕觸圖表查看每日收市價
+                輕觸或滑動圖表查價（數值顯示於此，唔會遮線）
               </div>
             </div>
 
@@ -692,18 +727,31 @@
               <canvas id="stock-trend-canvas" aria-label="港美股歷史收市走勢圖"></canvas>
             </div>
 
+            <!-- Dedicated RSI(14) Indicator Sub-Chart -->
+            <div class="rsi-subchart-header">
+              <span class="mono">RSI(14) 相對強弱指數</span>
+              <span class="mono" id="stock-rsi-readout">70 超買 · 30 超賣</span>
+            </div>
+            <div class="rsi-canvas-wrap">
+              <canvas id="stock-rsi-canvas" aria-label="RSI 14 日強弱指數副圖"></canvas>
+            </div>
+
             <div class="chart-legend">
               <span class="legend-item">
                 <span class="legend-swatch" style="background: var(--chart-line)"></span>
-                <span>每日收市價 (<span id="stock-chart-range-label">3M</span>)</span>
+                <span>收市價 (<span id="stock-chart-range-label">3M</span>)</span>
               </span>
               <span class="legend-item">
                 <span class="legend-swatch" style="background: var(--info)"></span>
-                <span>20 日均線 (MA20)</span>
+                <span>MA20 均線</span>
               </span>
               <span class="legend-item">
                 <span class="legend-swatch" style="background: var(--positive)"></span>
-                <span>個人目標買入價</span>
+                <span>目標買入價</span>
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch" style="background: #d97706"></span>
+                <span>RSI(14)</span>
               </span>
             </div>
 
@@ -717,7 +765,7 @@
                 <span class="stat-value mono" id="stock-stat-52w">—</span>
               </div>
               <div class="stat-item">
-                <span class="stat-label">20日均線 (MA20)</span>
+                <span class="stat-label">MA20 / RSI(14)</span>
                 <span class="stat-value mono" id="stock-stat-ma20">—</span>
               </div>
               <div class="stat-item">
@@ -769,7 +817,7 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="./app.js?v=20261213-5" defer></script>
-  <script src="./stocks-shell.js?v=20261213-5" defer></script>
+  <script src="./app.js?v=20261213-6" defer></script>
+  <script src="./stocks-shell.js?v=20261213-6" defer></script>
 </body>
 </html>

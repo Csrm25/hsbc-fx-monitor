@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Fetch HKEX & US stock quotes, 4 major indices, and 1-year daily closing history
-from Yahoo Finance public chart API, outputting data/stocks-data.json.
+"""Fetch HKEX & US stock quotes (4 indices + 28 stocks, 5Y history + RSI-14)
+from Yahoo Finance and CNN Fear & Greed Index, outputting data/stocks-data.json.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ import urllib.request
 from typing import Any
 
 YAHOO_CHART_BASE = "https://query1.finance.yahoo.com/v8/finance/chart"
+CNN_FG_URL = "https://production.dataviz.cnn.io/index/fearandgreed/graphdata"
 
 INDICES = [
     {"symbol": "^HSI", "short": "HSI", "market": "HKEX", "nameZh": "恆生指數", "nameEn": "Hang Seng Index", "ccy": "HKD"},
@@ -58,9 +59,63 @@ STOCKS = [
 ]
 
 
+def compute_wilder_rsi(closes: list[float], period: int = 14) -> float | None:
+    if len(closes) <= period:
+        return None
+    gains = []
+    losses = []
+    for i in range(1, period + 1):
+        diff = closes[i] - closes[i - 1]
+        gains.append(max(diff, 0.0))
+        losses.append(max(-diff, 0.0))
+    avg_gain = sum(gains) / period
+    avg_loss = sum(losses) / period
+
+    for i in range(period + 1, len(closes)):
+        diff = closes[i] - closes[i - 1]
+        gain = max(diff, 0.0)
+        loss = max(-diff, 0.0)
+        avg_gain = (avg_gain * (period - 1) + gain) / period
+        avg_loss = (avg_loss * (period - 1) + loss) / period
+
+    if avg_loss == 0:
+        return 100.0
+    rs = avg_gain / avg_loss
+    return round(100.0 - (100.0 / (1.0 + rs)), 2)
+
+
+def fetch_cnn_fear_and_greed() -> dict[str, Any] | None:
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "application/json, text/plain, */*",
+        "Referer": "https://edition.cnn.com/markets/fear-and-greed",
+        "Origin": "https://edition.cnn.com",
+    }
+    try:
+        req = urllib.request.Request(CNN_FG_URL, headers=headers)
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            raw = json.loads(resp.read().decode("utf-8"))
+        fg = raw.get("fear_and_greed") or {}
+        score = fg.get("score")
+        if score is None:
+            return None
+        return {
+            "score": round(float(score), 1),
+            "rating": str(fg.get("rating") or "").strip().lower(),
+            "timestamp": str(fg.get("timestamp") or ""),
+            "previousClose": round(float(fg["previous_close"]), 1) if fg.get("previous_close") is not None else None,
+            "previous1Week": round(float(fg["previous_1_week"]), 1) if fg.get("previous_1_week") is not None else None,
+            "previous1Month": round(float(fg["previous_1_month"]), 1) if fg.get("previous_1_month") is not None else None,
+            "previous1Year": round(float(fg["previous_1_year"]), 1) if fg.get("previous_1_year") is not None else None,
+        }
+    except Exception as exc:
+        print(f"[warn] Failed to fetch CNN Fear & Greed Index: {exc}", file=sys.stderr)
+        return None
+
+
 def fetch_symbol(entry: dict[str, Any], retries: int = 2) -> dict[str, Any] | None:
     sym = entry["symbol"]
-    url = f"{YAHOO_CHART_BASE}/{urllib.parse.quote(sym)}?range=1y&interval=1d"
+    url = f"{YAHOO_CHART_BASE}/{urllib.parse.quote(sym)}?range=5y&interval=1d"
     headers = {
         "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
         "Accept": "application/json",
@@ -69,7 +124,7 @@ def fetch_symbol(entry: dict[str, Any], retries: int = 2) -> dict[str, Any] | No
     for attempt in range(1, retries + 1):
         try:
             req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=12) as resp:
+            with urllib.request.urlopen(req, timeout=14) as resp:
                 raw = json.loads(resp.read().decode("utf-8"))
             result = (raw.get("chart") or {}).get("result")
             if not result:
@@ -81,43 +136,53 @@ def fetch_symbol(entry: dict[str, Any], retries: int = 2) -> dict[str, Any] | No
             closes = quotes.get("close") or []
             volumes = quotes.get("volume") or []
 
-            series = []
+            full_daily = []
             for ts, cl, vol in zip(timestamps, closes, volumes):
                 if cl is None:
                     continue
                 d_str = dt.datetime.fromtimestamp(ts, tz=dt.timezone.utc).strftime("%Y-%m-%d")
-                series.append({
+                full_daily.append({
                     "d": d_str,
                     "c": round(float(cl), 4),
                     "v": int(vol) if vol is not None else 0,
                 })
 
-            if not series:
+            if not full_daily:
                 return None
 
             price = meta.get("regularMarketPrice")
-            price = round(float(price), 4) if price is not None else series[-1]["c"]
+            price = round(float(price), 4) if price is not None else full_daily[-1]["c"]
 
-            # Determine previous trading day's close accurately
-            prev_close = series[-2]["c"] if len(series) >= 2 else series[-1]["c"]
+            prev_close = full_daily[-2]["c"] if len(full_daily) >= 2 else full_daily[-1]["c"]
             change = round(price - prev_close, 4)
             change_pct = round((change / prev_close) * 100.0, 2) if prev_close else 0.0
 
-            high_52w = meta.get("fiftyTwoWeekHigh")
-            low_52w = meta.get("fiftyTwoWeekLow")
-            if high_52w is None:
-                high_52w = max(p["c"] for p in series)
-            if low_52w is None:
-                low_52w = min(p["c"] for p in series)
+            recent_1y = full_daily[-252:]
+            high_52w = meta.get("fiftyTwoWeekHigh") or max(p["c"] for p in recent_1y)
+            low_52w = meta.get("fiftyTwoWeekLow") or min(p["c"] for p in recent_1y)
 
-            recent_20 = [p["c"] for p in series[-20:]]
+            recent_20 = [p["c"] for p in full_daily[-20:]]
             ma20 = round(sum(recent_20) / len(recent_20), 4) if recent_20 else None
+
+            # Compute exact 14-day Wilder RSI from full daily closes
+            rsi14 = compute_wilder_rsi([p["c"] for p in full_daily[-120:]], 14)
+
+            # Compact 5Y series: weekly (every 5th day) for years 2-5 + full daily for recent 265 trading days
+            if len(full_daily) > 265:
+                older = full_daily[:-265:5]
+                recent = full_daily[-265:]
+                compact_series = older + recent
+            else:
+                compact_series = full_daily
+
+            # Strip volume from older points to keep JSON lightweight on mobile
+            slim_series = [{"d": p["d"], "c": p["c"]} for p in compact_series]
 
             market_time = meta.get("regularMarketTime")
             quote_time_utc = (
                 dt.datetime.fromtimestamp(market_time, tz=dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
                 if market_time
-                else series[-1]["d"]
+                else full_daily[-1]["d"]
             )
 
             return {
@@ -129,9 +194,10 @@ def fetch_symbol(entry: dict[str, Any], retries: int = 2) -> dict[str, Any] | No
                 "high52w": round(float(high_52w), 4),
                 "low52w": round(float(low_52w), 4),
                 "ma20": ma20,
-                "volume": series[-1]["v"],
+                "rsi14": rsi14,
+                "volume": full_daily[-1]["v"],
                 "quoteTimeUtc": quote_time_utc,
-                "series": series,
+                "series": slim_series,
             }
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, KeyError) as exc:
             last_err = exc
@@ -141,16 +207,17 @@ def fetch_symbol(entry: dict[str, Any], retries: int = 2) -> dict[str, Any] | No
     return None
 
 
-def load_existing(path: pathlib.Path) -> tuple[dict[str, Any], dict[str, Any]]:
+def load_existing(path: pathlib.Path) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any] | None]:
     if not path.exists():
-        return {}, {}
+        return {}, {}, None
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
         idx_map = {item["symbol"]: item for item in raw.get("indices", []) if item.get("symbol")}
         stk_map = {item["symbol"]: item for item in raw.get("stocks", []) if item.get("symbol")}
-        return idx_map, stk_map
+        fg = raw.get("fearAndGreed")
+        return idx_map, stk_map, fg
     except Exception:
-        return {}, {}
+        return {}, {}, None
 
 
 def main() -> int:
@@ -158,7 +225,6 @@ def main() -> int:
     out_path = repo_root / "data" / "stocks-data.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # Optional --markets HKEX,US argument (defaults to both)
     target_markets = {"HKEX", "US"}
     for i, arg in enumerate(sys.argv[1:]):
         if arg == "--markets" and i + 2 <= len(sys.argv[1:]):
@@ -172,9 +238,12 @@ def main() -> int:
 
     now_utc = dt.datetime.now(dt.timezone.utc)
     now_hkt = now_utc.astimezone(dt.timezone(dt.timedelta(hours=8)))
-    existing_idx, existing_stk = load_existing(out_path)
+    existing_idx, existing_stk, existing_fg = load_existing(out_path)
 
-    print(f"[info] Updating markets: {', '.join(sorted(target_markets))}")
+    print("[info] Fetching CNN Fear & Greed Index...")
+    fear_and_greed = fetch_cnn_fear_and_greed() or existing_fg
+
+    print(f"[info] Updating markets (5Y history + RSI-14): {', '.join(sorted(target_markets))}")
 
     indices_data = []
     for item in INDICES:
@@ -210,12 +279,13 @@ def main() -> int:
         "meta": {
             "generatedAtUtc": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "generatedAtHkt": now_hkt.strftime("%Y-%m-%d %H:%M:%S HKT"),
-            "source": "Yahoo Finance Chart API (HKEX & US)",
+            "source": "Yahoo Finance (5Y) + CNN Fear & Greed Index",
             "markets": ["HKEX", "US"],
             "updatedMarkets": sorted(target_markets),
             "indicesCount": len(indices_data),
             "stocksCount": len(stocks_data),
         },
+        "fearAndGreed": fear_and_greed,
         "indices": indices_data,
         "stocks": stocks_data,
     }
@@ -223,7 +293,7 @@ def main() -> int:
     out_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(
         f"[ok] Wrote {out_path} ({out_path.stat().st_size:,} bytes) — "
-        f"{len(indices_data)} indices, {len(stocks_data)} stocks"
+        f"{len(indices_data)} indices, {len(stocks_data)} stocks, CNN F&G={fear_and_greed.get('score') if fear_and_greed else None}"
     )
     return 0
 

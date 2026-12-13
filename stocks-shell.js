@@ -262,7 +262,7 @@
     }
 
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:26px; color:var(--text-muted);">暫無符合條件嘅港股或美股。</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:26px; color:var(--text-muted);">暫無符合條件嘅港股或美股。</td></tr>`;
       return;
     }
 
@@ -272,6 +272,13 @@
         const chgCls = s.changePct == null ? "badge-neutral" : up ? "badge-pos" : "badge-neg";
         const mktCls = s.market === "HKEX" ? "is-hkex" : "is-us";
         const isSelected = state.activeSymbol === s.symbol;
+
+        let rsiHtml = '<span class="rate-na">—</span>';
+        if (s.rsi14 != null && Number.isFinite(Number(s.rsi14))) {
+          const rVal = Number(s.rsi14);
+          const rCls = rVal >= 70 ? "badge-neg" : rVal <= 30 ? "badge-pos" : "badge-neutral";
+          rsiHtml = `<span class="badge mono ${rCls}">${rVal.toFixed(1)}</span>`;
+        }
 
         const target = state.targets[s.symbol];
         let targetCell = '<span class="rate-na">未設定</span>';
@@ -308,6 +315,7 @@
           </td>
           <td class="mono rate-strong">${s.price != null ? `${formatNum(s.price)} <span class="stat-sub">${escapeHtml(s.ccy)}</span>` : '<span class="rate-na">待更新</span>'}</td>
           <td><span class="badge mono ${chgCls}">${formatPct(s.changePct)}</span></td>
+          <td>${rsiHtml}</td>
           <td>${rangeHtml}</td>
           <td>${targetCell}</td>
           <td>${buildSparkline(s.series)}</td>
@@ -326,14 +334,103 @@
       .join("");
   }
 
+  function renderFearAndGreed() {
+    const fg = state.data?.fearAndGreed;
+    const scoreEl = document.getElementById("cnn-fg-score");
+    const badgeEl = document.getElementById("cnn-fg-rating-badge");
+    const markerEl = document.getElementById("cnn-fg-marker");
+    if (!scoreEl || !badgeEl || !markerEl) return;
+
+    if (!fg || fg.score == null) {
+      scoreEl.textContent = "—";
+      badgeEl.textContent = "暫無數據";
+      return;
+    }
+
+    const score = Number(fg.score);
+    const clamped = Math.min(100, Math.max(0, score));
+    scoreEl.textContent = score.toFixed(1);
+    markerEl.style.left = `${clamped.toFixed(1)}%`;
+
+    let labelZh = "中性 Neutral";
+    let badgeCls = "badge-warn";
+    if (score < 25) {
+      labelZh = "極度恐懼 Extreme Fear";
+      badgeCls = "badge-neg";
+    } else if (score < 45) {
+      labelZh = "恐懼 Fear";
+      badgeCls = "badge-neg";
+    } else if (score < 56) {
+      labelZh = "中性 Neutral";
+      badgeCls = "badge-warn";
+    } else if (score < 75) {
+      labelZh = "貪婪 Greed";
+      badgeCls = "badge-pos";
+    } else {
+      labelZh = "極度貪婪 Extreme Greed";
+      badgeCls = "badge-pos";
+    }
+
+    badgeEl.textContent = labelZh;
+    badgeEl.className = `badge mono ${badgeCls}`;
+
+    const setHist = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val != null ? Number(val).toFixed(1) : "—";
+    };
+    setHist("cnn-fg-prev", fg.previousClose);
+    setHist("cnn-fg-1w", fg.previous1Week);
+    setHist("cnn-fg-1m", fg.previous1Month);
+    setHist("cnn-fg-1y", fg.previous1Year);
+  }
+
+  function computeWilderRsiArray(allSeries, period = 14) {
+    const out = new Array(allSeries.length).fill(null);
+    if (allSeries.length <= period) return out;
+    let gainSum = 0;
+    let lossSum = 0;
+    for (let i = 1; i <= period; i++) {
+      const diff = allSeries[i].c - allSeries[i - 1].c;
+      if (diff > 0) gainSum += diff;
+      else lossSum += -diff;
+    }
+    let avgGain = gainSum / period;
+    let avgLoss = lossSum / period;
+    out[period] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+
+    for (let i = period + 1; i < allSeries.length; i++) {
+      const diff = allSeries[i].c - allSeries[i - 1].c;
+      const g = diff > 0 ? diff : 0;
+      const l = diff < 0 ? -diff : 0;
+      avgGain = (avgGain * (period - 1) + g) / period;
+      avgLoss = (avgLoss * (period - 1) + l) / period;
+      out[i] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+    }
+    return out;
+  }
+
   function getStockSeriesForRange(item, rangeKey) {
     const all = item?.series || [];
     if (!all.length) return [];
-    const daysMap = { "1M": 31, "3M": 92, "6M": 184, "1Y": 366 };
+    const rsiFull = computeWilderRsiArray(all, 14);
+    const enriched = all.map((p, idx) => ({ ...p, rsi: rsiFull[idx] }));
+
+    if (rangeKey === "5D") {
+      return enriched.slice(-6);
+    }
+    if (rangeKey === "YTD") {
+      const yr = all[all.length - 1].d.slice(0, 4);
+      const ytdStart = `${yr}-01-01`;
+      const filtered = enriched.filter((p) => p.d >= ytdStart);
+      return filtered.length >= 2 ? filtered : enriched.slice(-10);
+    }
+
+    const daysMap = { "1M": 31, "3M": 92, "6M": 184, "1Y": 366, "3Y": 1096, "5Y": 1830 };
     const days = daysMap[rangeKey] || 92;
     const endMs = Date.parse(`${all[all.length - 1].d}T00:00:00Z`);
     const cutMs = endMs - days * 86400 * 1000;
-    return all.filter((p) => Date.parse(`${p.d}T00:00:00Z`) >= cutMs);
+    const filtered = enriched.filter((p) => Date.parse(`${p.d}T00:00:00Z`) >= cutMs);
+    return filtered.length >= 2 ? filtered : enriched.slice(-10);
   }
 
   function updateStockChartHeader() {
@@ -346,6 +443,7 @@
     const nameEl = document.getElementById("stock-chart-active-name");
     const priceEl = document.getElementById("stock-chart-price");
     const chgEl = document.getElementById("stock-chart-change-badge");
+    const rsiBadgeEl = document.getElementById("stock-chart-rsi-badge");
     const rangeLbl = document.getElementById("stock-chart-range-label");
 
     if (symEl) symEl.textContent = item.symbol;
@@ -357,17 +455,140 @@
     }
     if (rangeLbl) rangeLbl.textContent = state.chartRange;
 
+    const latestRsi = item.rsi14 ?? state.chartPoints[state.chartPoints.length - 1]?.rsi;
+    if (rsiBadgeEl) {
+      if (latestRsi != null && Number.isFinite(latestRsi)) {
+        const tag = latestRsi >= 70 ? "超買" : latestRsi <= 30 ? "超賣" : "中性";
+        const cls = latestRsi >= 70 ? "badge-neg" : latestRsi <= 30 ? "badge-pos" : "badge-neutral";
+        rsiBadgeEl.textContent = `RSI(14) ${latestRsi.toFixed(1)} · ${tag}`;
+        rsiBadgeEl.className = `badge mono ${cls}`;
+      } else {
+        rsiBadgeEl.textContent = "RSI(14) —";
+        rsiBadgeEl.className = "badge mono badge-neutral";
+      }
+    }
+
     const pts = state.chartPoints;
     const periodChg =
       pts.length >= 2 ? ((pts[pts.length - 1].c - pts[0].c) / pts[0].c) * 100 : null;
 
     document.getElementById("stock-stat-prev").textContent = formatNum(item.prevClose);
     document.getElementById("stock-stat-52w").textContent = `${formatNum(item.low52w)} – ${formatNum(item.high52w)}`;
-    document.getElementById("stock-stat-ma20").textContent = formatNum(item.ma20);
+    document.getElementById("stock-stat-ma20").textContent =
+      `${formatNum(item.ma20)} / ${latestRsi != null ? latestRsi.toFixed(1) : "—"}`;
     const pEl = document.getElementById("stock-stat-period");
     if (pEl) {
       pEl.textContent = `${formatPct(periodChg)} · Vol ${formatVolume(item.volume)}`;
       pEl.style.color = (periodChg ?? 0) >= 0 ? "var(--positive)" : "var(--negative)";
+    }
+  }
+
+  function drawStockRsiChart(padL, padR) {
+    const canvas = document.getElementById("stock-rsi-canvas");
+    if (!canvas) return;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, rect.width, rect.height);
+
+    const pts = state.chartPoints;
+    if (!pts || pts.length < 2) return;
+
+    const styles = getComputedStyle(document.documentElement);
+    const colGrid = styles.getPropertyValue("--chart-grid").trim();
+    const colMuted = styles.getPropertyValue("--text-muted").trim();
+    const colBorder = styles.getPropertyValue("--border-strong").trim();
+    const colNeg = styles.getPropertyValue("--negative").trim();
+    const colPos = styles.getPropertyValue("--positive").trim();
+    const colSurface = styles.getPropertyValue("--bg-elevated").trim();
+
+    const padT = 8;
+    const padB = 10;
+    const plotW = Math.max(40, rect.width - padL - padR);
+    const plotH = Math.max(30, rect.height - padT - padB);
+
+    const xOf = (i) => padL + (i / (pts.length - 1)) * plotW;
+    const yOf = (v) => padT + (1 - Math.min(100, Math.max(0, v)) / 100) * plotH;
+
+    // 70 / 50 / 30 reference bands
+    ctx.font = "500 9px 'JetBrains Mono', monospace";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (const lvl of [70, 50, 30]) {
+      const y = yOf(lvl);
+      ctx.save();
+      ctx.strokeStyle = lvl === 70 ? colNeg : lvl === 30 ? colPos : colGrid;
+      ctx.globalAlpha = lvl === 50 ? 0.6 : 0.45;
+      ctx.setLineDash(lvl === 50 ? [2, 3] : [4, 3]);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(rect.width - padR, y);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = colMuted;
+      ctx.fillText(String(lvl), padL - 6, y);
+    }
+
+    // RSI line
+    ctx.beginPath();
+    let started = false;
+    pts.forEach((p, i) => {
+      if (p.rsi == null || !Number.isFinite(p.rsi)) return;
+      const x = xOf(i);
+      const y = yOf(p.rsi);
+      if (!started) {
+        ctx.moveTo(x, y);
+        started = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
+    });
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 1.6;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+
+    // Synced hover crosshair
+    const rsiReadout = document.getElementById("stock-rsi-readout");
+    if (state.hoverIndex != null && pts[state.hoverIndex]) {
+      const pt = pts[state.hoverIndex];
+      const hx = xOf(state.hoverIndex);
+      ctx.save();
+      ctx.strokeStyle = colBorder;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(hx, padT);
+      ctx.lineTo(hx, padT + plotH);
+      ctx.stroke();
+      ctx.restore();
+
+      if (pt.rsi != null && Number.isFinite(pt.rsi)) {
+        const hy = yOf(pt.rsi);
+        ctx.beginPath();
+        ctx.arc(hx, hy, 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#d97706";
+        ctx.fill();
+        ctx.strokeStyle = colSurface;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        if (rsiReadout) {
+          const st = pt.rsi >= 70 ? "超買" : pt.rsi <= 30 ? "超賣" : "中性";
+          rsiReadout.textContent = `${pt.d} · RSI(14) = ${pt.rsi.toFixed(1)} (${st})`;
+        }
+      }
+    } else if (rsiReadout) {
+      const lastPt = pts[pts.length - 1];
+      rsiReadout.textContent =
+        lastPt?.rsi != null
+          ? `現時 RSI(14): ${lastPt.rsi.toFixed(1)} · 70 超買 / 30 超賣`
+          : "70 超買 · 30 超賣";
     }
   }
 
@@ -396,7 +617,6 @@
     const colAreaBot = styles.getPropertyValue("--chart-area-bottom").trim();
     const colGrid = styles.getPropertyValue("--chart-grid").trim();
     const colMuted = styles.getPropertyValue("--text-muted").trim();
-    const colPrimary = styles.getPropertyValue("--text-primary").trim();
     const colSurface = styles.getPropertyValue("--bg-elevated").trim();
     const colBorder = styles.getPropertyValue("--border-strong").trim();
     const colMa20 = styles.getPropertyValue("--info").trim();
@@ -404,7 +624,7 @@
 
     let minVal = Math.min(...pts.map((p) => p.c));
     let maxVal = Math.max(...pts.map((p) => p.c));
-    if (item?.ma20 != null) {
+    if (item?.ma20 != null && ["5D", "1M", "3M", "6M", "YTD"].includes(state.chartRange)) {
       minVal = Math.min(minVal, item.ma20);
       maxVal = Math.max(maxVal, item.ma20);
     }
@@ -421,8 +641,9 @@
     const yMax = maxVal + span * 0.1;
     const ySpan = yMax - yMin;
 
-    const isCompact = rect.width < 460;
-    const axisFont = isCompact ? "500 10px 'JetBrains Mono', monospace" : "500 11px 'JetBrains Mono', monospace";
+    // Smaller, crisper axis typography so labels never crowd or obscure the price line
+    const isCompact = rect.width < 480;
+    const axisFont = isCompact ? "500 9px 'JetBrains Mono', monospace" : "500 10px 'JetBrains Mono', monospace";
     const gridSteps = rect.height < 210 ? 3 : 4;
 
     ctx.font = axisFont;
@@ -434,10 +655,10 @@
       if (w > maxLabelW) maxLabelW = w;
     }
 
-    const padL = Math.ceil(maxLabelW) + 12;
-    const padR = isCompact ? 10 : 14;
-    const padT = 12;
-    const padB = 24;
+    const padL = Math.ceil(maxLabelW) + 10;
+    const padR = isCompact ? 8 : 12;
+    const padT = 10;
+    const padB = 20;
     const plotW = Math.max(40, rect.width - padL - padR);
     const plotH = Math.max(40, rect.height - padT - padB);
 
@@ -460,25 +681,27 @@
       ctx.stroke();
 
       ctx.fillStyle = colMuted;
-      ctx.fillText(formatNum(val, val >= 1000 ? 0 : 2), padL - 6, y);
+      ctx.fillText(formatNum(val, val >= 1000 ? 0 : 2), padL - 5, y);
     }
 
-    // X date ticks (dynamically spaced so dates never collide on narrow phones)
+    // X date ticks (show YY-MM for 3Y/5Y, MM-DD for shorter windows)
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    const maxTicks = Math.max(2, Math.min(6, Math.floor(plotW / (isCompact ? 64 : 78))));
+    const showYear = state.chartRange === "3Y" || state.chartRange === "5Y";
+    const maxTicks = Math.max(2, Math.min(6, Math.floor(plotW / (isCompact ? 62 : 76))));
     const ticks = Math.min(maxTicks, pts.length);
     for (let i = 0; i < ticks; i++) {
       const idx = Math.round((i / (ticks - 1)) * (pts.length - 1));
       ctx.fillStyle = colMuted;
-      ctx.fillText(pts[idx].d.slice(5), xOf(idx), padT + plotH + 7);
+      const dStr = showYear ? pts[idx].d.slice(2, 7) : pts[idx].d.slice(5);
+      ctx.fillText(dStr, xOf(idx), padT + plotH + 6);
     }
 
-    // MA20 reference line & Target reference line
+    // MA20 & Target reference lines
     ctx.save();
-    ctx.setLineDash([5, 4]);
-    ctx.lineWidth = 1.25;
-    if (item?.ma20 != null) {
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1.15;
+    if (item?.ma20 != null && item.ma20 >= yMin && item.ma20 <= yMax) {
       const yMa = yOf(item.ma20);
       ctx.strokeStyle = colMa20;
       ctx.beginPath();
@@ -525,15 +748,14 @@
       else ctx.lineTo(x, y);
     });
     ctx.strokeStyle = colLine;
-    ctx.lineWidth = isCompact ? 1.85 : 2.1;
+    ctx.lineWidth = isCompact ? 1.75 : 2.0;
     ctx.lineJoin = "round";
     ctx.stroke();
 
-    // Store dynamic padding on canvas dataset for accurate pointer hover/touch mapping
     canvas.dataset.padL = String(padL);
     canvas.dataset.padR = String(padR);
 
-    // Hover crosshair
+    // Clean crosshair (no floating box covering the line — readout displays cleanly in header bar!)
     const hoverEl = document.getElementById("stock-chart-hover");
     if (state.hoverIndex != null && pts[state.hoverIndex]) {
       const pt = pts[state.hoverIndex];
@@ -549,34 +771,24 @@
       ctx.restore();
 
       ctx.beginPath();
-      ctx.arc(hx, hy, 4.5, 0, Math.PI * 2);
+      ctx.arc(hx, hy, 4, 0, Math.PI * 2);
       ctx.fillStyle = colLine;
       ctx.fill();
       ctx.strokeStyle = colSurface;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.8;
       ctx.stroke();
 
       const vsStart = ((pt.c - pts[0].c) / pts[0].c) * 100;
-      const txt = `${pt.d} · ${formatNum(pt.c)} (${formatPct(vsStart)})`;
-      if (hoverEl) hoverEl.textContent = txt;
-
-      ctx.font = isCompact ? "600 10px 'JetBrains Mono', monospace" : "600 11px 'JetBrains Mono', monospace";
-      const tw = Math.min(ctx.measureText(txt).width + 14, plotW - 4);
-      const tx = Math.min(Math.max(hx - tw / 2, padL + 2), rect.width - padR - tw - 2);
-      const ty = hy > padT + 34 ? hy - 28 : hy + 10;
-      ctx.fillStyle = colSurface;
-      ctx.strokeStyle = colBorder;
-      ctx.beginPath();
-      ctx.roundRect(tx, ty, tw, 22, 5);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = colPrimary;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText(txt, tx + 7, ty + 11, tw - 12);
+      const rsiTxt = pt.rsi != null ? ` · RSI ${pt.rsi.toFixed(1)}` : "";
+      if (hoverEl) {
+        hoverEl.textContent = `${pt.d} · ${formatNum(pt.c)} (${formatPct(vsStart)})${rsiTxt}`;
+      }
     } else if (hoverEl) {
-      hoverEl.textContent = "移動滑鼠或輕觸圖表查看每日收市價";
+      hoverEl.textContent = "輕觸或滑動圖表查價（數值顯示於此，唔會遮線）";
     }
+
+    // Draw synchronized RSI(14) sub-chart using the exact same padL / padR alignment
+    drawStockRsiChart(padL, padR);
   }
 
   const QUICK_STOCK_SYMBOLS = [
@@ -677,6 +889,7 @@
   }
 
   function renderAllStocks() {
+    renderFearAndGreed();
     renderIndices();
     renderWatchlist();
     renderQuickStockChips();
@@ -864,6 +1077,14 @@
       canvas.addEventListener("touchstart", (e) => { if (e.touches.length) onMove(e.touches[0].clientX); }, { passive: true });
       canvas.addEventListener("touchmove", (e) => { if (e.touches.length) onMove(e.touches[0].clientX); }, { passive: true });
       canvas.addEventListener("mouseleave", () => { state.hoverIndex = null; drawStockChart(); });
+
+      const rsiCanvas = document.getElementById("stock-rsi-canvas");
+      if (rsiCanvas) {
+        rsiCanvas.addEventListener("mousemove", (e) => onMove(e.clientX));
+        rsiCanvas.addEventListener("touchstart", (e) => { if (e.touches.length) onMove(e.touches[0].clientX); }, { passive: true });
+        rsiCanvas.addEventListener("touchmove", (e) => { if (e.touches.length) onMove(e.touches[0].clientX); }, { passive: true });
+        rsiCanvas.addEventListener("mouseleave", () => { state.hoverIndex = null; drawStockChart(); });
+      }
 
       if (typeof ResizeObserver !== "undefined" && canvas.parentElement) {
         const ro = new ResizeObserver(() => {
