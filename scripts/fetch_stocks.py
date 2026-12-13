@@ -25,24 +25,36 @@ INDICES = [
 ]
 
 STOCKS = [
-    # HKEX (Hong Kong)
+    # HKEX (Hong Kong - 14 flagship stocks & ETFs)
     {"symbol": "0005.HK", "market": "HKEX", "nameZh": "滙豐控股", "nameEn": "HSBC Holdings", "ccy": "HKD", "sector": "金融"},
     {"symbol": "0700.HK", "market": "HKEX", "nameZh": "騰訊控股", "nameEn": "Tencent", "ccy": "HKD", "sector": "科技"},
     {"symbol": "9988.HK", "market": "HKEX", "nameZh": "阿里巴巴-W", "nameEn": "Alibaba", "ccy": "HKD", "sector": "電商"},
-    {"symbol": "1299.HK", "market": "HKEX", "nameZh": "友邦保險", "nameEn": "AIA Group", "ccy": "HKD", "sector": "保險"},
+    {"symbol": "1810.HK", "market": "HKEX", "nameZh": "小米集團-W", "nameEn": "Xiaomi Corp.", "ccy": "HKD", "sector": "科技"},
     {"symbol": "3690.HK", "market": "HKEX", "nameZh": "美團-W", "nameEn": "Meituan", "ccy": "HKD", "sector": "消費"},
-    {"symbol": "0941.HK", "market": "HKEX", "nameZh": "中國移動", "nameEn": "China Mobile", "ccy": "HKD", "sector": "電訊"},
+    {"symbol": "1299.HK", "market": "HKEX", "nameZh": "友邦保險", "nameEn": "AIA Group", "ccy": "HKD", "sector": "保險"},
     {"symbol": "0388.HK", "market": "HKEX", "nameZh": "香港交易所", "nameEn": "HKEX", "ccy": "HKD", "sector": "金融"},
+    {"symbol": "0941.HK", "market": "HKEX", "nameZh": "中國移動", "nameEn": "China Mobile", "ccy": "HKD", "sector": "電訊"},
+    {"symbol": "0883.HK", "market": "HKEX", "nameZh": "中國海洋石油", "nameEn": "CNOOC", "ccy": "HKD", "sector": "能源"},
+    {"symbol": "2318.HK", "market": "HKEX", "nameZh": "中國平安", "nameEn": "Ping An", "ccy": "HKD", "sector": "保險"},
+    {"symbol": "0981.HK", "market": "HKEX", "nameZh": "中芯國際", "nameEn": "SMIC", "ccy": "HKD", "sector": "晶片"},
+    {"symbol": "9618.HK", "market": "HKEX", "nameZh": "京東集團-SW", "nameEn": "JD.com", "ccy": "HKD", "sector": "電商"},
     {"symbol": "2800.HK", "market": "HKEX", "nameZh": "盈富基金", "nameEn": "Tracker Fund ETF", "ccy": "HKD", "sector": "ETF"},
-    # US (United States)
+    {"symbol": "3033.HK", "market": "HKEX", "nameZh": "南方恆生科技", "nameEn": "CSOP HSTECH ETF", "ccy": "HKD", "sector": "ETF"},
+    # US (United States - 14 flagship stocks & ETFs)
     {"symbol": "AAPL", "market": "US", "nameZh": "蘋果", "nameEn": "Apple Inc.", "ccy": "USD", "sector": "科技"},
     {"symbol": "NVDA", "market": "US", "nameZh": "輝達", "nameEn": "NVIDIA Corp.", "ccy": "USD", "sector": "AI晶片"},
     {"symbol": "MSFT", "market": "US", "nameZh": "微軟", "nameEn": "Microsoft", "ccy": "USD", "sector": "科技"},
     {"symbol": "TSLA", "market": "US", "nameZh": "特斯拉", "nameEn": "Tesla Inc.", "ccy": "USD", "sector": "電車"},
     {"symbol": "AMZN", "market": "US", "nameZh": "亞馬遜", "nameEn": "Amazon", "ccy": "USD", "sector": "雲端"},
     {"symbol": "GOOGL", "market": "US", "nameZh": "Alphabet", "nameEn": "Alphabet (Google)", "ccy": "USD", "sector": "科技"},
+    {"symbol": "META", "market": "US", "nameZh": "Meta", "nameEn": "Meta Platforms", "ccy": "USD", "sector": "社交"},
+    {"symbol": "AMD", "market": "US", "nameZh": "超微半導體", "nameEn": "AMD", "ccy": "USD", "sector": "晶片"},
+    {"symbol": "TSM", "market": "US", "nameZh": "台積電 ADR", "nameEn": "TSMC ADR", "ccy": "USD", "sector": "晶片"},
+    {"symbol": "PLTR", "market": "US", "nameZh": "Palantir", "nameEn": "Palantir Tech", "ccy": "USD", "sector": "AI軟件"},
+    {"symbol": "NFLX", "market": "US", "nameZh": "Netflix", "nameEn": "Netflix Inc.", "ccy": "USD", "sector": "串流"},
     {"symbol": "SPY", "market": "US", "nameZh": "標普500 ETF", "nameEn": "SPDR S&P 500 ETF", "ccy": "USD", "sector": "ETF"},
     {"symbol": "QQQ", "market": "US", "nameZh": "納指100 ETF", "nameEn": "Invesco QQQ ETF", "ccy": "USD", "sector": "ETF"},
+    {"symbol": "VOO", "market": "US", "nameZh": "Vanguard S&P500", "nameEn": "Vanguard S&P 500 ETF", "ccy": "USD", "sector": "ETF"},
 ]
 
 
