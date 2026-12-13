@@ -1262,3 +1262,91 @@ input:focus-visible {
     font-size: 1.08rem;
   }
 }
+
+/* ==========================================================================
+   Top-Level Workspace Tabs & Stock Monitor Shell
+   ========================================================================== */
+.workspace-tabs-bar {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.workspace-tabs-inner {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.workspace-tab {
+  position: relative;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 12px 16px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  border-bottom: 2.5px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.workspace-tab:hover {
+  color: var(--text-primary);
+}
+
+.workspace-tab.is-active {
+  color: var(--brand-crimson);
+  border-bottom-color: var(--brand-crimson);
+}
+
+.stock-shell-banner {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--brand-crimson-border);
+  background: var(--brand-crimson-soft);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.stock-chart-placeholder {
+  height: 240px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  color: var(--text-muted);
+  padding: 16px;
+}
+
+.stock-add-form {
+  display: grid;
+  grid-template-columns: 110px 1fr 120px auto;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 680px) {
+  .stock-add-form {
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -56,7 +56,22 @@
     </div>
   </header>
 
+  <!-- Top-Level Workspace Tab Switcher -->
+  <div class="workspace-tabs-bar" role="tablist" aria-label="監察系統分頁切換">
+    <div class="workspace-tabs-inner">
+      <button type="button" class="workspace-tab is-active" id="workspace-tab-fx" role="tab" aria-selected="true" aria-controls="tab-panel-fx" data-workspace-tab="fx">
+        <span>匯率監察（HSBC FX）</span>
+        <span class="badge badge-pos">實時運作中</span>
+      </button>
+      <button type="button" class="workspace-tab" id="workspace-tab-stocks" role="tab" aria-selected="false" aria-controls="tab-panel-stocks" data-workspace-tab="stocks">
+        <span>股票監察系統（Stocks）</span>
+        <span class="badge badge-warn">外殼預備版</span>
+      </button>
+    </div>
+  </div>
+
   <main class="app-shell">
+    <div id="tab-panel-fx" class="workspace-pane" role="tabpanel" aria-labelledby="workspace-tab-fx">
     <!-- Quick Navigation & Timestamps -->
     <nav class="section-nav" aria-label="功能分區導航">
       <div class="nav-links">
@@ -561,6 +576,158 @@
         </div>
       </article>
     </section>
+    </div><!-- /#tab-panel-fx -->
+
+    <!-- Second Workspace Tab: Stock Monitor Shell -->
+    <div id="tab-panel-stocks" class="workspace-pane" role="tabpanel" aria-labelledby="workspace-tab-stocks" hidden>
+      <div class="stock-shell-banner">
+        <div>
+          <strong>股票監察系統（外殼預備版）</strong> — 已預留港股（HKEX）、美股（US）及紐股（NZX）自選清單、指數概覽、走勢圖同到價監察介面，下次開新對話可直接接駁 Yahoo Finance / Finnhub / Alpha Vantage 實時報價同 GitHub Actions 自動更新。
+        </div>
+        <span class="badge badge-info">本地自選股清單已可用</span>
+      </div>
+
+      <!-- 4 Major Index Placeholder KPI Cards -->
+      <section class="kpi-strip" aria-label="主要股市指數概覽">
+        <div class="kpi-tile">
+          <div class="kpi-top">
+            <span class="kpi-pair">HSI · 恆生指數 (HKEX)</span>
+            <span class="badge badge-neutral mono">待接駁</span>
+          </div>
+          <div class="kpi-main mono">—</div>
+          <div class="kpi-sub">
+            <span>港股基準</span>
+            <span class="mono">HKD</span>
+          </div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-top">
+            <span class="kpi-pair">SPX · 標普 500 (US)</span>
+            <span class="badge badge-neutral mono">待接駁</span>
+          </div>
+          <div class="kpi-main mono">—</div>
+          <div class="kpi-sub">
+            <span>美股大市</span>
+            <span class="mono">USD</span>
+          </div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-top">
+            <span class="kpi-pair">IXIC · 納斯達克 (US)</span>
+            <span class="badge badge-neutral mono">待接駁</span>
+          </div>
+          <div class="kpi-main mono">—</div>
+          <div class="kpi-sub">
+            <span>科技指數</span>
+            <span class="mono">USD</span>
+          </div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-top">
+            <span class="kpi-pair">NZ50 · 紐西蘭 50 (NZX)</span>
+            <span class="badge badge-neutral mono">待接駁</span>
+          </div>
+          <div class="kpi-main mono">—</div>
+          <div class="kpi-sub">
+            <span>配合 NZD 匯率監察</span>
+            <span class="mono">NZD</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Stock Watchlist + Chart Shell -->
+      <section class="analytical-grid" aria-label="股票自選清單與走勢圖外殼">
+        <!-- Left: Watchlist Table Shell -->
+        <article class="panel">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h2>自選股監察清單（Watchlist）</h2>
+              <p>你而家已經可以預先加入想追蹤嘅港股／美股／紐股代號，清單會自動儲存喺瀏覽器</p>
+            </div>
+            <div class="segmented" role="group" aria-label="市場篩選">
+              <button type="button" class="seg-btn is-active" data-stock-market="ALL">全部</button>
+              <button type="button" class="seg-btn" data-stock-market="HKEX">港股 HKEX</button>
+              <button type="button" class="seg-btn" data-stock-market="US">美股 US</button>
+              <button type="button" class="seg-btn" data-stock-market="NZX">紐股 NZX</button>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            <form class="stock-add-form" id="stock-add-form">
+              <input type="text" id="stock-symbol-input" class="input-control mono" placeholder="代號 (例: 0005.HK)" required />
+              <input type="text" id="stock-name-input" class="input-control" placeholder="名稱（選填，例：滙豐控股）" />
+              <input type="number" id="stock-target-input" class="input-control mono" step="any" placeholder="目標價（選填）" />
+              <button type="submit" class="btn btn-primary">+ 加入自選</button>
+            </form>
+
+            <div class="table-scroll">
+              <table class="fx-table" style="min-width: 620px;">
+                <thead>
+                  <tr>
+                    <th>股票代號 / 市場</th>
+                    <th>現價</th>
+                    <th>今日升跌</th>
+                    <th>目標價</th>
+                    <th>狀態</th>
+                    <th style="text-align:left;">備註</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="stock-watchlist-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="table-footnote">
+            <span>支援格式：港股 <code>0005.HK</code>、美股 <code>AAPL</code> / <code>NVDA</code>、紐股 <code>AIR.NZ</code></span>
+            <span class="mono" id="stock-watchlist-count">0 隻自選股</span>
+          </div>
+        </article>
+
+        <!-- Right: Stock Chart & Technical Indicator Shell -->
+        <article class="panel">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <h2>個股走勢與技術分析外殼</h2>
+              <p>已選定代號：<strong class="mono" id="stock-chart-active-symbol">0005.HK</strong> · 週期：<strong class="mono" id="stock-chart-range-label">1M</strong></p>
+            </div>
+            <div class="segmented" role="group" aria-label="股票圖表週期">
+              <button type="button" class="seg-btn" data-stock-range="1D">1D</button>
+              <button type="button" class="seg-btn" data-stock-range="1W">1W</button>
+              <button type="button" class="seg-btn is-active" data-stock-range="1M">1M</button>
+              <button type="button" class="seg-btn" data-stock-range="3M">3M</button>
+              <button type="button" class="seg-btn" data-stock-range="1Y">1Y</button>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            <div class="stock-chart-placeholder">
+              <strong style="color:var(--text-primary); font-size:0.95rem;">互動 K 線 / 收市走勢圖預留區域</strong>
+              <span>稍後接駁實時股價與歷史日線數據源後，會喺度顯示 MA20 / MA50、成交量同目標價水平線。</span>
+            </div>
+
+            <div class="chart-stats-grid">
+              <div class="stat-item">
+                <span class="stat-label">開市 / 前收</span>
+                <span class="stat-value mono">— / —</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">52週高低</span>
+                <span class="stat-value mono">— / —</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">市盈率 (PE)</span>
+                <span class="stat-value mono">—</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">股息率 (Yield)</span>
+                <span class="stat-value mono">—</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+    </div><!-- /#tab-panel-stocks -->
 
     <footer class="site-footer">
       <div>
@@ -578,5 +745,6 @@
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
   <script src="./app.js" defer></script>
+  <script src="./stocks-shell.js" defer></script>
 </body>
 </html>

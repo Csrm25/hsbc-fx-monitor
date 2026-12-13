@@ -59,7 +59,7 @@ jobs:
       - name: Assemble static site bundle
         run: |
           mkdir -p _site/data
-          cp index.html styles.css app.js favicon.svg .nojekyll _site/
+          cp index.html styles.css app.js stocks-shell.js favicon.svg .nojekyll _site/
           cp data/fx-data.json _site/data/fx-data.json
 
       - name: Configure GitHub Pages
