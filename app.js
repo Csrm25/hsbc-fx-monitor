@@ -1401,21 +1401,34 @@
     const yMax = maxVal + rawSpan * 0.1;
     const ySpan = yMax - yMin;
 
-    const padL = 66;
-    const padR = 16;
-    const padT = 14;
-    const padB = 28;
-    const plotW = rect.width - padL - padR;
-    const plotH = rect.height - padT - padB;
+    const isCompact = rect.width < 460;
+    const axisFont = isCompact ? "500 10px 'JetBrains Mono', monospace" : "500 11px 'JetBrains Mono', monospace";
+    const gridSteps = rect.height < 210 ? 3 : 4;
+
+    ctx.font = axisFont;
+    let maxLabelW = 0;
+    for (let i = 0; i <= gridSteps; i++) {
+      const val = yMax - (i / gridSteps) * ySpan;
+      const w = ctx.measureText(formatRate(val)).width;
+      if (w > maxLabelW) maxLabelW = w;
+    }
+
+    const padL = Math.ceil(maxLabelW) + 12;
+    const padR = isCompact ? 10 : 16;
+    const padT = 12;
+    const padB = 26;
+    const plotW = Math.max(40, rect.width - padL - padR);
+    const plotH = Math.max(40, rect.height - padT - padB);
+    canvas.dataset.padL = String(padL);
+    canvas.dataset.padR = String(padR);
 
     const xOf = (idx) => padL + (idx / (pts.length - 1)) * plotW;
     const yOf = (val) => padT + (1 - (val - yMin) / ySpan) * plotH;
 
     // Horizontal gridlines & Y-axis labels
-    ctx.font = "500 11px 'JetBrains Mono', monospace";
+    ctx.font = axisFont;
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
-    const gridSteps = 4;
     for (let i = 0; i <= gridSteps; i++) {
       const ratio = i / gridSteps;
       const val = yMax - ratio * ySpan;
@@ -1429,18 +1442,19 @@
       ctx.stroke();
 
       ctx.fillStyle = colMuted;
-      ctx.fillText(formatRate(val), padL - 8, y);
+      ctx.fillText(formatRate(val), padL - 6, y);
     }
 
-    // X-axis date ticks
+    // X-axis date ticks (adapt dynamically to plot width)
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    const tickCount = Math.min(5, pts.length);
+    const maxTicks = Math.max(2, Math.min(6, Math.floor(plotW / (isCompact ? 64 : 78))));
+    const tickCount = Math.min(maxTicks, pts.length);
     for (let i = 0; i < tickCount; i++) {
       const idx = Math.round((i / (tickCount - 1)) * (pts.length - 1));
       const x = xOf(idx);
       ctx.fillStyle = colMuted;
-      ctx.fillText(pts[idx].date.slice(5), x, padT + plotH + 8);
+      ctx.fillText(pts[idx].date.slice(5), x, padT + plotH + 7);
     }
 
     // Optional HSBC TT Buy / Sell reference lines
@@ -1952,9 +1966,9 @@
         const pts = state.chartPointsCache;
         if (!pts.length) return;
         const rect = canvas.getBoundingClientRect();
-        const padL = 66;
-        const padR = 16;
-        const plotW = rect.width - padL - padR;
+        const padL = Number(canvas.dataset.padL || 58);
+        const padR = Number(canvas.dataset.padR || 12);
+        const plotW = Math.max(40, rect.width - padL - padR);
         const relX = clamp(clientX - rect.left - padL, 0, plotW);
         const idx = Math.round((relX / plotW) * (pts.length - 1));
         if (state.chartHoverIndex !== idx) {

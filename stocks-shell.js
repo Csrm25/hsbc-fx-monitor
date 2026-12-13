@@ -421,22 +421,35 @@
     const yMax = maxVal + span * 0.1;
     const ySpan = yMax - yMin;
 
-    const padL = 62;
-    const padR = 14;
-    const padT = 14;
-    const padB = 26;
-    const plotW = rect.width - padL - padR;
-    const plotH = rect.height - padT - padB;
+    const isCompact = rect.width < 460;
+    const axisFont = isCompact ? "500 10px 'JetBrains Mono', monospace" : "500 11px 'JetBrains Mono', monospace";
+    const gridSteps = rect.height < 210 ? 3 : 4;
+
+    ctx.font = axisFont;
+    let maxLabelW = 0;
+    for (let i = 0; i <= gridSteps; i++) {
+      const val = yMax - (i / gridSteps) * ySpan;
+      const lbl = formatNum(val, val >= 1000 ? 0 : 2);
+      const w = ctx.measureText(lbl).width;
+      if (w > maxLabelW) maxLabelW = w;
+    }
+
+    const padL = Math.ceil(maxLabelW) + 12;
+    const padR = isCompact ? 10 : 14;
+    const padT = 12;
+    const padB = 24;
+    const plotW = Math.max(40, rect.width - padL - padR);
+    const plotH = Math.max(40, rect.height - padT - padB);
 
     const xOf = (i) => padL + (i / (pts.length - 1)) * plotW;
     const yOf = (v) => padT + (1 - (v - yMin) / ySpan) * plotH;
 
     // Grid & Y labels
-    ctx.font = "500 11px 'JetBrains Mono', monospace";
+    ctx.font = axisFont;
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
-    for (let i = 0; i <= 4; i++) {
-      const r = i / 4;
+    for (let i = 0; i <= gridSteps; i++) {
+      const r = i / gridSteps;
       const val = yMax - r * ySpan;
       const y = padT + r * plotH;
       ctx.strokeStyle = colGrid;
@@ -447,13 +460,14 @@
       ctx.stroke();
 
       ctx.fillStyle = colMuted;
-      ctx.fillText(formatNum(val, val >= 1000 ? 0 : 2), padL - 8, y);
+      ctx.fillText(formatNum(val, val >= 1000 ? 0 : 2), padL - 6, y);
     }
 
-    // X date ticks
+    // X date ticks (dynamically spaced so dates never collide on narrow phones)
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    const ticks = Math.min(5, pts.length);
+    const maxTicks = Math.max(2, Math.min(6, Math.floor(plotW / (isCompact ? 64 : 78))));
+    const ticks = Math.min(maxTicks, pts.length);
     for (let i = 0; i < ticks; i++) {
       const idx = Math.round((i / (ticks - 1)) * (pts.length - 1));
       ctx.fillStyle = colMuted;
@@ -511,9 +525,13 @@
       else ctx.lineTo(x, y);
     });
     ctx.strokeStyle = colLine;
-    ctx.lineWidth = 2.1;
+    ctx.lineWidth = isCompact ? 1.85 : 2.1;
     ctx.lineJoin = "round";
     ctx.stroke();
+
+    // Store dynamic padding on canvas dataset for accurate pointer hover/touch mapping
+    canvas.dataset.padL = String(padL);
+    canvas.dataset.padR = String(padR);
 
     // Hover crosshair
     const hoverEl = document.getElementById("stock-chart-hover");
@@ -542,10 +560,10 @@
       const txt = `${pt.d} · ${formatNum(pt.c)} (${formatPct(vsStart)})`;
       if (hoverEl) hoverEl.textContent = txt;
 
-      ctx.font = "600 11px 'JetBrains Mono', monospace";
-      const tw = ctx.measureText(txt).width + 14;
+      ctx.font = isCompact ? "600 10px 'JetBrains Mono', monospace" : "600 11px 'JetBrains Mono', monospace";
+      const tw = Math.min(ctx.measureText(txt).width + 14, plotW - 4);
       const tx = Math.min(Math.max(hx - tw / 2, padL + 2), rect.width - padR - tw - 2);
-      const ty = hy > padT + 36 ? hy - 30 : hy + 10;
+      const ty = hy > padT + 34 ? hy - 28 : hy + 10;
       ctx.fillStyle = colSurface;
       ctx.strokeStyle = colBorder;
       ctx.beginPath();
@@ -555,7 +573,7 @@
       ctx.fillStyle = colPrimary;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillText(txt, tx + 7, ty + 11);
+      ctx.fillText(txt, tx + 7, ty + 11, tw - 12);
     } else if (hoverEl) {
       hoverEl.textContent = "移動滑鼠或輕觸圖表查看每日收市價";
     }
@@ -825,16 +843,16 @@
       }
     });
 
-    // Canvas hover/touch
+    // Canvas hover/touch with dynamic padding & ResizeObserver for any aspect ratio
     const canvas = document.getElementById("stock-trend-canvas");
     if (canvas) {
       const onMove = (clientX) => {
         const pts = state.chartPoints;
         if (!pts.length) return;
         const rect = canvas.getBoundingClientRect();
-        const padL = 62;
-        const padR = 14;
-        const plotW = rect.width - padL - padR;
+        const padL = Number(canvas.dataset.padL || 56);
+        const padR = Number(canvas.dataset.padR || 12);
+        const plotW = Math.max(40, rect.width - padL - padR);
         const rel = Math.min(Math.max(clientX - rect.left - padL, 0), plotW);
         const idx = Math.round((rel / plotW) * (pts.length - 1));
         if (state.hoverIndex !== idx) {
@@ -843,16 +861,39 @@
         }
       };
       canvas.addEventListener("mousemove", (e) => onMove(e.clientX));
+      canvas.addEventListener("touchstart", (e) => { if (e.touches.length) onMove(e.touches[0].clientX); }, { passive: true });
       canvas.addEventListener("touchmove", (e) => { if (e.touches.length) onMove(e.touches[0].clientX); }, { passive: true });
       canvas.addEventListener("mouseleave", () => { state.hoverIndex = null; drawStockChart(); });
+
+      if (typeof ResizeObserver !== "undefined" && canvas.parentElement) {
+        const ro = new ResizeObserver(() => {
+          if (state.activeTab === "stocks") drawStockChart();
+        });
+        ro.observe(canvas.parentElement);
+      }
     }
 
-    // Re-draw stock chart on theme toggle or window resize
+    // Also observe FX chart container so rotating phone/tablet immediately redraws FX chart
+    const fxCanvas = document.getElementById("trend-canvas");
+    if (fxCanvas && typeof ResizeObserver !== "undefined" && fxCanvas.parentElement) {
+      const fxRo = new ResizeObserver(() => {
+        if (state.activeTab === "fx") window.dispatchEvent(new Event("resize"));
+      });
+      fxRo.observe(fxCanvas.parentElement);
+    }
+
+    // Re-draw stock chart on theme toggle, orientation change, or window resize
     document.getElementById("btn-theme-toggle")?.addEventListener("click", () => {
       setTimeout(() => { if (state.activeTab === "stocks") drawStockChart(); }, 20);
     });
     window.addEventListener("resize", () => {
       if (state.activeTab === "stocks") drawStockChart();
+    });
+    window.addEventListener("orientationchange", () => {
+      setTimeout(() => {
+        if (state.activeTab === "stocks") drawStockChart();
+        else window.dispatchEvent(new Event("resize"));
+      }, 150);
     });
   }
 

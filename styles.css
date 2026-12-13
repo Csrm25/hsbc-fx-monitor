@@ -1710,3 +1710,75 @@ input:focus-visible {
     font-size: 0.78rem;
   }
 }
+
+/* ==========================================================================
+   Universal Fluid Aspect-Ratio Charts (Any Phone / Tablet / Desktop Ratio)
+   ========================================================================== */
+
+.chart-canvas-wrap {
+  width: 100%;
+  height: clamp(220px, 36vh, 360px);
+  min-height: 180px;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.chart-stats-grid {
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+}
+
+.chart-readout-bar {
+  min-width: 0;
+}
+
+.chart-hover-detail {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 640px) {
+  .chart-canvas-wrap {
+    height: clamp(200px, 52vw, 270px);
+  }
+
+  .quick-pairs,
+  .stock-quick-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .quick-pairs::-webkit-scrollbar,
+  .stock-quick-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .quick-pairs .chip,
+  .stock-quick-chips .chip {
+    flex-shrink: 0;
+  }
+
+  .chart-current-rate {
+    font-size: 1.12rem;
+  }
+
+  .chart-readout-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .chart-hover-detail {
+    font-size: 0.72rem;
+  }
+}
+
+/* Short Landscape Screens (e.g., rotated iPhone) */
+@media (max-height: 520px) and (orientation: landscape) {
+  .chart-canvas-wrap {
+    height: clamp(165px, 50vh, 225px);
+  }
+}
