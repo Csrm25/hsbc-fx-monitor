@@ -29,40 +29,58 @@ INDICES = [
     {"symbol": "^DJI", "short": "DJI", "market": "US", "nameZh": "道瓊斯工業", "nameEn": "Dow Jones", "ccy": "USD"},
 ]
 
-def load_watchlist(repo_root: pathlib.Path) -> list[dict[str, Any]]:
+def load_watchlist(repo_root: pathlib.Path) -> tuple[list[dict[str, Any]], list[str]]:
     wl_path = repo_root / "watchlist.json"
     if not wl_path.exists():
-        return []
+        return [], []
     raw = json.loads(wl_path.read_text(encoding="utf-8"))
-    items = raw.get("stocks") if isinstance(raw, dict) else raw
-    result: list[dict[str, Any]] = []
-    for entry in items or []:
+    if isinstance(raw, dict) and ("defaults" in raw or "catalog" in raw):
+        default_items = raw.get("defaults") or []
+        catalog_items = raw.get("catalog") or []
+        items = list(default_items) + list(catalog_items)
+    else:
+        items = raw.get("stocks") if isinstance(raw, dict) else (raw or [])
+        default_items = items
+
+    def normalize_entry(entry: Any) -> dict[str, Any] | None:
         if isinstance(entry, str):
             sym = entry.strip().upper()
-            name_zh = sym
-            name_en = sym
-            sector = "自選"
+            name_zh, name_en, sector = sym, sym, "自選"
         elif isinstance(entry, dict) and entry.get("symbol"):
             sym = str(entry["symbol"]).strip().upper()
             name_zh = str(entry.get("nameZh") or sym).strip()
             name_en = str(entry.get("nameEn") or sym).strip()
             sector = str(entry.get("sector") or "自選").strip()
         else:
-            continue
+            return None
         if not sym:
-            continue
+            return None
         is_hk = sym.endswith(".HK") or sym.isdigit()
         if sym.isdigit():
             sym = f"{sym.zfill(4)}.HK"
-        result.append({
+        return {
             "symbol": sym,
             "market": "HKEX" if is_hk else "US",
             "nameZh": name_zh,
             "nameEn": name_en,
             "ccy": "HKD" if is_hk else "USD",
             "sector": sector,
-        })
-    return result
+        }
+
+    default_syms: list[str] = []
+    for e in default_items:
+        norm = normalize_entry(e)
+        if norm and norm["symbol"] not in default_syms:
+            default_syms.append(norm["symbol"])
+
+    result: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for e in items:
+        norm = normalize_entry(e)
+        if norm and norm["symbol"] not in seen:
+            seen.add(norm["symbol"])
+            result.append(norm)
+    return result, default_syms
 
 
 def compute_wilder_rsi(closes: list[float], period: int = 14) -> float | None:
@@ -309,7 +327,7 @@ def main() -> int:
         else:
             indices_data.append(existing_idx[sym])
 
-    watchlist_stocks = load_watchlist(repo_root)
+    watchlist_stocks, default_syms = load_watchlist(repo_root)
     stocks_data = []
     for item in watchlist_stocks:
         sym = item["symbol"]
@@ -337,6 +355,7 @@ def main() -> int:
             "indicesCount": len(indices_data),
             "stocksCount": len(stocks_data),
         },
+        "defaultSymbols": default_syms,
         "fearAndGreed": fear_and_greed,
         "indices": indices_data,
         "stocks": stocks_data,

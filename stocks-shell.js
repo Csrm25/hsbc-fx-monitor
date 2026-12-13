@@ -209,18 +209,55 @@
       .join("");
   }
 
+  const USER_WATCHLIST_KEY = "hsbc_user_stock_symbols_v3";
+
+  function getUserSymbols() {
+    try {
+      const raw = localStorage.getItem(USER_WATCHLIST_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return arr;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    const defaults = state.data?.defaultSymbols;
+    if (Array.isArray(defaults) && defaults.length) return [...defaults];
+    return state.stocks.slice(0, 9).map((s) => s.symbol);
+  }
+
+  function saveUserSymbols(syms) {
+    try {
+      localStorage.setItem(USER_WATCHLIST_KEY, JSON.stringify(syms));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function populateCatalogDatalist() {
+    const dl = document.getElementById("stock-catalog-datalist");
+    if (!dl) return;
+    dl.innerHTML = state.stocks
+      .map((s) => `<option value="${escapeHtml(s.symbol)}">${escapeHtml(s.nameZh)} (${escapeHtml(s.market)})</option>`)
+      .join("");
+  }
+
   function getMergedStocks() {
-    const list = [...state.stocks];
-    const seen = new Set(list.map((s) => s.symbol));
-    for (const c of state.customStocks) {
-      if (!seen.has(c.symbol)) {
-        list.unshift({
-          symbol: c.symbol,
-          market: c.market,
-          nameZh: c.nameZh || c.symbol,
-          nameEn: c.nameZh || c.symbol,
-          ccy: c.ccy || (c.market === "HKEX" ? "HKD" : "USD"),
-          sector: "自訂",
+    const userSyms = getUserSymbols();
+    const list = [];
+    for (const sym of userSyms) {
+      if (state.bySymbol[sym]) {
+        list.push(state.bySymbol[sym]);
+      } else {
+        const custom = state.customStocks.find((c) => c.symbol === sym);
+        const norm = normalizeTicker(sym);
+        list.push({
+          symbol: norm.symbol,
+          market: custom?.market || norm.market,
+          nameZh: custom?.nameZh || norm.symbol,
+          nameEn: custom?.nameZh || norm.symbol,
+          ccy: custom?.ccy || norm.ccy,
+          sector: "自選",
           price: null,
           prevClose: null,
           change: null,
@@ -228,6 +265,7 @@
           high52w: null,
           low52w: null,
           ma20: null,
+          rsi14: null,
           series: [],
           isCustomOnly: true,
         });
@@ -322,11 +360,8 @@
           <td>
             <div class="row-actions">
               <button type="button" class="btn btn-sm js-stock-chart" data-symbol="${escapeHtml(s.symbol)}">走勢</button>
-              ${
-                s.isCustomOnly
-                  ? `<button type="button" class="btn btn-sm js-stock-remove" data-symbol="${escapeHtml(s.symbol)}" aria-label="移除">✕</button>`
-                  : `<button type="button" class="btn btn-sm js-stock-target" data-symbol="${escapeHtml(s.symbol)}">目標</button>`
-              }
+              <button type="button" class="btn btn-sm js-stock-target" data-symbol="${escapeHtml(s.symbol)}">目標</button>
+              <button type="button" class="btn btn-sm js-stock-remove" data-symbol="${escapeHtml(s.symbol)}" title="從你的自選清單移除" aria-label="移除">✕</button>
             </div>
           </td>
         </tr>`;
@@ -857,7 +892,7 @@
   function renderQuickStockChips() {
     const wrap = document.getElementById("stock-quick-chips");
     if (!wrap) return;
-    const allItems = [...state.stocks, ...state.indices];
+    const allItems = [...getMergedStocks().filter((s) => state.bySymbol[s.symbol]), ...state.indices];
     wrap.innerHTML = allItems
       .map((item) => {
         const sym = item.symbol;
@@ -1047,8 +1082,9 @@
       const rmBtn = e.target.closest(".js-stock-remove");
       if (rmBtn) {
         const sym = rmBtn.dataset.symbol;
+        const nextSyms = getUserSymbols().filter((s) => s !== sym);
+        saveUserSymbols(nextSyms);
         state.customStocks = state.customStocks.filter((s) => s.symbol !== sym);
-        delete state.targets[sym];
         saveLocalPrefs();
         renderAllStocks();
         return;
@@ -1211,28 +1247,11 @@
   }
 
   function setupTwelveDataLiveLookup() {
-    const TD_KEY_STORAGE = "hsbc_fx_twelvedata_apikey_v1";
     const form = document.getElementById("stock-live-lookup-form");
     const symInput = document.getElementById("stock-live-symbol-input");
-    const btnLookup = document.getElementById("btn-stock-live-lookup");
-    const btnToggleKey = document.getElementById("btn-toggle-td-key");
-    const drawer = document.getElementById("td-key-drawer");
-    const keyInput = document.getElementById("td-api-key-input");
-    const btnSaveKey = document.getElementById("btn-save-td-key");
-    const btnClearKey = document.getElementById("btn-clear-td-key");
+    const btnReset = document.getElementById("btn-reset-user-stocks");
     const statusEl = document.getElementById("stock-lookup-status");
     if (!form || !symInput) return;
-
-    const getKey = () => (localStorage.getItem(TD_KEY_STORAGE) || "").trim();
-
-    const updateKeyButton = () => {
-      const hasKey = Boolean(getKey());
-      if (btnToggleKey) {
-        btnToggleKey.textContent = hasKey ? "🔑 API Key (已設)" : "🔑 API Key";
-        btnToggleKey.classList.toggle("btn-active", hasKey);
-      }
-      if (keyInput && hasKey) keyInput.value = getKey();
-    };
 
     const setStatus = (msg, isError = false) => {
       if (!statusEl) return;
@@ -1241,149 +1260,36 @@
       statusEl.style.color = isError ? "var(--negative)" : "var(--positive)";
     };
 
-    btnToggleKey?.addEventListener("click", () => {
-      if (drawer) drawer.hidden = !drawer.hidden;
+    btnReset?.addEventListener("click", () => {
+      localStorage.removeItem(USER_WATCHLIST_KEY);
+      renderAllStocks();
+      setStatus("已還原為預設自選股清單（只影響你本機畫面）");
     });
 
-    btnSaveKey?.addEventListener("click", () => {
-      const val = (keyInput?.value || "").trim();
-      if (!val) {
-        setStatus("請貼上有效嘅 Twelve Data API Key", true);
-        return;
-      }
-      localStorage.setItem(TD_KEY_STORAGE, val);
-      updateKeyButton();
-      if (drawer) drawer.hidden = true;
-      setStatus("已儲存 Twelve Data API Key（只存於你本機瀏覽器），而家可以自由查任何港美股！");
-    });
-
-    btnClearKey?.addEventListener("click", () => {
-      localStorage.removeItem(TD_KEY_STORAGE);
-      if (keyInput) keyInput.value = "";
-      updateKeyButton();
-      setStatus("已清除本機 API Key");
-    });
-
-    form.addEventListener("submit", async (e) => {
+    form.addEventListener("submit", (e) => {
       e.preventDefault();
       const { symbol, market, ccy } = normalizeTicker(symInput.value);
       if (!symbol) return;
 
-      // If already in our 28-stock + 4-index snapshot, open chart immediately!
+      const currentSyms = getUserSymbols();
+      if (!currentSyms.includes(symbol)) {
+        saveUserSymbols([symbol, ...currentSyms]);
+      }
+
+      symInput.value = "";
       if (state.bySymbol[symbol]) {
-        setStatus(`已即時載入 ${symbol} 走勢與 RSI(14)`);
-        selectStock(symbol, true);
-        return;
-      }
-
-      const apiKey = getKey();
-      if (!apiKey) {
-        if (drawer) drawer.hidden = false;
-        setStatus(`「${symbol}」唔喺預設 28 隻名單內，請先貼上免費 Twelve Data API Key 即可即時查詢任何港美股！`, true);
-        return;
-      }
-
-      // Convert symbol to Twelve Data format (HKEX: 0011:HKEX, US: DIS)
-      const tdSymbol = market === "HKEX" ? `${symbol.replace(".HK", "")}:HKEX` : symbol;
-      if (btnLookup) btnLookup.disabled = true;
-      setStatus(`正在即時向 Twelve Data 查詢 ${symbol} (${tdSymbol})...`);
-
-      try {
-        const dailyUrl = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(tdSymbol)}&interval=1day&outputsize=260&apikey=${encodeURIComponent(apiKey)}`;
-        const intraUrl = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(tdSymbol)}&interval=5min&outputsize=90&apikey=${encodeURIComponent(apiKey)}`;
-
-        const [dailyRes, intraRes] = await Promise.all([
-          fetch(dailyUrl, { cache: "no-store" }),
-          fetch(intraUrl, { cache: "no-store" }).catch(() => null),
-        ]);
-
-        const dailyJson = await dailyRes.json();
-        if (dailyJson.status === "error" || !Array.isArray(dailyJson.values) || !dailyJson.values.length) {
-          throw new Error(dailyJson.message || `搵唔到股票代號 ${symbol}`);
-        }
-
-        // Twelve Data returns newest first -> reverse to chronological order
-        const vals = [...dailyJson.values].reverse();
-        const series = vals
-          .map((v) => ({
-            d: String(v.datetime || "").slice(0, 10),
-            c: Number(v.close),
-            v: Number(v.volume || 0),
-          }))
-          .filter((p) => Number.isFinite(p.c));
-
-        if (series.length < 2) throw new Error("歷史數據不足");
-
-        let intraday = [];
-        if (intraRes && intraRes.ok) {
-          const intraJson = await intraRes.json().catch(() => null);
-          if (intraJson && Array.isArray(intraJson.values)) {
-            intraday = [...intraJson.values]
-              .reverse()
-              .map((v) => {
-                const dtStr = String(v.datetime || "");
-                const ts = Math.floor(Date.parse(dtStr.replace(" ", "T")) / 1000) || 0;
-                return {
-                  t: ts,
-                  d: dtStr.slice(5, 16), // "MM-DD HH:MM"
-                  c: Number(v.close),
-                };
-              })
-              .filter((p) => Number.isFinite(p.c));
-          }
-        }
-
-        const latest = series[series.length - 1];
-        const prev = series[series.length - 2];
-        const price = latest.c;
-        const prevClose = prev.c;
-        const change = price - prevClose;
-        const changePct = prevClose ? (change / prevClose) * 100 : 0;
-
-        const closes = series.map((p) => p.c);
-        const high52w = Math.max(...closes);
-        const low52w = Math.min(...closes);
-        const recent20 = closes.slice(-20);
-        const ma20 = recent20.reduce((a, b) => a + b, 0) / recent20.length;
-        const rsiArr = computeWilderRsiArray(series, 14);
-        const rsi14 = rsiArr[rsiArr.length - 1];
-
-        const meta = dailyJson.meta || {};
-        const stockObj = {
-          symbol,
-          market,
-          nameZh: meta.symbol || symbol,
-          nameEn: `${meta.exchange || market} · Live`,
-          ccy: meta.currency || ccy,
-          sector: "即時查詢",
-          price,
-          prevClose,
-          change,
-          changePct,
-          high52w,
-          low52w,
-          ma20,
-          rsi14,
-          volume: latest.v || 0,
-          quoteTimeUtc: latest.d,
-          series: series.map((p) => ({ d: p.d, c: p.c })),
-          intraday,
-        };
-
-        // Insert into live state & watchlist
-        state.bySymbol[symbol] = stockObj;
-        state.stocks = [stockObj, ...state.stocks.filter((s) => s.symbol !== symbol)];
-        symInput.value = "";
-        setStatus(`成功拉取 ${symbol} 最新報價 ${formatNum(price)} ${stockObj.ccy}，已加入清單並打開走勢圖！`);
-        selectStock(symbol, true);
-      } catch (err) {
-        setStatus(`查詢失敗：${err.message}`, true);
-      } finally {
-        if (btnLookup) btnLookup.disabled = false;
+        setStatus(`已將 ${symbol}（${state.bySymbol[symbol].nameZh}）加入你的個人自選清單！`);
+        renderAllStocks();
+      } else {
+        state.customStocks = [
+          { symbol, market, nameZh: symbol, ccy },
+          ...state.customStocks.filter((c) => c.symbol !== symbol),
+        ];
+        saveLocalPrefs();
+        setStatus(`已將 ${symbol} 記住喺你的自選清單（目前支援 38 隻熱門港美股即時報價，其他代號會先保留於清單）`);
+        renderAllStocks();
       }
     });
-
-    updateKeyButton();
   }
 
   function init() {
@@ -1391,7 +1297,7 @@
     wireEvents();
     switchFxSubTab("rates");
     switchStockSubTab("market");
-    loadStockData();
+    loadStockData().then(() => populateCatalogDatalist());
     setupSecondsLivePolling();
     setupTwelveDataLiveLookup();
 

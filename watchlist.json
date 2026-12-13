@@ -1,6 +1,5 @@
 {
-  "_comment": "以後想加或刪減股票，直接喺 GitHub 撳右上角支筆 (Edit) 改下面 stocks 名單再 Commit，GitHub Actions 會喺 30 秒內自動更新網站！支援美股代號 (例: AAPL, KO) 或港股代號 (例: 0005.HK, 0700.HK)。",
-  "stocks": [
+  "defaults": [
     { "symbol": "AAPL", "nameZh": "蘋果", "sector": "科技" },
     { "symbol": "DIS", "nameZh": "迪士尼", "sector": "娛樂" },
     { "symbol": "BA", "nameZh": "波音", "sector": "航空" },
@@ -10,5 +9,36 @@
     { "symbol": "SQQQ", "nameZh": "3倍做空納指 ETF", "sector": "反向ETF" },
     { "symbol": "SOXS", "nameZh": "3倍做空半導體 ETF", "sector": "反向ETF" },
     { "symbol": "SOXL", "nameZh": "3倍做多半導體 ETF", "sector": "槓桿ETF" }
+  ],
+  "catalog": [
+    { "symbol": "MSFT", "nameZh": "微軟", "sector": "科技" },
+    { "symbol": "AMZN", "nameZh": "亞馬遜", "sector": "雲端" },
+    { "symbol": "GOOGL", "nameZh": "Google", "sector": "科技" },
+    { "symbol": "META", "nameZh": "Meta", "sector": "社交" },
+    { "symbol": "AMD", "nameZh": "超微半導體", "sector": "晶片" },
+    { "symbol": "TSM", "nameZh": "台積電 ADR", "sector": "晶片" },
+    { "symbol": "PLTR", "nameZh": "Palantir", "sector": "AI軟件" },
+    { "symbol": "NFLX", "nameZh": "Netflix", "sector": "串流" },
+    { "symbol": "KO", "nameZh": "可口可樂", "sector": "消費" },
+    { "symbol": "COST", "nameZh": "Costco", "sector": "零售" },
+    { "symbol": "COIN", "nameZh": "Coinbase", "sector": "加密" },
+    { "symbol": "MSTR", "nameZh": "Strategy", "sector": "加密" },
+    { "symbol": "JPM", "nameZh": "摩根大通", "sector": "金融" },
+    { "symbol": "V", "nameZh": "Visa", "sector": "支付" },
+    { "symbol": "SPY", "nameZh": "標普500 ETF", "sector": "ETF" },
+    { "symbol": "QQQ", "nameZh": "納指100 ETF", "sector": "ETF" },
+    { "symbol": "TQQQ", "nameZh": "3倍做多納指 ETF", "sector": "槓桿ETF" },
+    { "symbol": "VOO", "nameZh": "Vanguard S&P500", "sector": "ETF" },
+    { "symbol": "0005.HK", "nameZh": "滙豐控股", "sector": "金融" },
+    { "symbol": "0700.HK", "nameZh": "騰訊控股", "sector": "科技" },
+    { "symbol": "9988.HK", "nameZh": "阿里巴巴-W", "sector": "電商" },
+    { "symbol": "1810.HK", "nameZh": "小米集團-W", "sector": "科技" },
+    { "symbol": "3690.HK", "nameZh": "美團-W", "sector": "消費" },
+    { "symbol": "1299.HK", "nameZh": "友邦保險", "sector": "保險" },
+    { "symbol": "0388.HK", "nameZh": "香港交易所", "sector": "金融" },
+    { "symbol": "0941.HK", "nameZh": "中國移動", "sector": "電訊" },
+    { "symbol": "0883.HK", "nameZh": "中國海洋石油", "sector": "能源" },
+    { "symbol": "2800.HK", "nameZh": "盈富基金", "sector": "ETF" },
+    { "symbol": "3033.HK", "nameZh": "南方恆生科技", "sector": "ETF" }
   ]
 }
