@@ -663,9 +663,9 @@
     const yMax = maxVal + span * 0.1;
     const ySpan = yMax - yMin;
 
-    // Smaller, crisper axis typography so labels never crowd or obscure the price line
-    const isCompact = rect.width < 480;
-    const axisFont = isCompact ? "500 9px 'JetBrains Mono', monospace" : "500 10px 'JetBrains Mono', monospace";
+    // Match FX chart exact typography, padding, and stroke proportions
+    const isCompact = rect.width < 460;
+    const axisFont = isCompact ? "500 10px 'JetBrains Mono', monospace" : "500 11px 'JetBrains Mono', monospace";
     const gridSteps = rect.height < 210 ? 3 : 4;
 
     ctx.font = axisFont;
@@ -677,10 +677,10 @@
       if (w > maxLabelW) maxLabelW = w;
     }
 
-    const padL = Math.ceil(maxLabelW) + 10;
-    const padR = isCompact ? 8 : 12;
-    const padT = 10;
-    const padB = 20;
+    const padL = Math.ceil(maxLabelW) + 12;
+    const padR = isCompact ? 10 : 16;
+    const padT = 12;
+    const padB = 26;
     const plotW = Math.max(40, rect.width - padL - padR);
     const plotH = Math.max(40, rect.height - padT - padB);
 
@@ -703,7 +703,7 @@
       ctx.stroke();
 
       ctx.fillStyle = colMuted;
-      ctx.fillText(formatNum(val, val >= 1000 ? 0 : 2), padL - 5, y);
+      ctx.fillText(formatNum(val, val >= 1000 ? 0 : 2), padL - 6, y);
     }
 
     // X date/time ticks (HH:MM for 1H/1D, MM-DD for 1W..1Y, YY-MM for 3Y/5Y)
@@ -712,7 +712,7 @@
     const isIntradayShort = state.chartRange === "1H" || state.chartRange === "1D";
     const isIntradayWeek = state.chartRange === "1W";
     const showYear = state.chartRange === "3Y" || state.chartRange === "5Y";
-    const maxTicks = Math.max(2, Math.min(6, Math.floor(plotW / (isCompact ? 62 : 76))));
+    const maxTicks = Math.max(2, Math.min(6, Math.floor(plotW / (isCompact ? 64 : 78))));
     const ticks = Math.min(maxTicks, pts.length);
     for (let i = 0; i < ticks; i++) {
       const idx = Math.round((i / (ticks - 1)) * (pts.length - 1));
@@ -722,13 +722,13 @@
       if (isIntradayShort && rawD.includes(" ")) dStr = rawD.split(" ")[1];
       else if (isIntradayWeek && rawD.includes(" ")) dStr = rawD.split(" ")[0];
       else if (showYear) dStr = rawD.slice(2, 7);
-      ctx.fillText(dStr, xOf(idx), padT + plotH + 6);
+      ctx.fillText(dStr, xOf(idx), padT + plotH + 7);
     }
 
     // MA20 & Target reference lines
     ctx.save();
-    ctx.setLineDash([4, 4]);
-    ctx.lineWidth = 1.15;
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 1.3;
     if (item?.ma20 != null && item.ma20 >= yMin && item.ma20 <= yMax) {
       const yMa = yOf(item.ma20);
       ctx.strokeStyle = colMa20;
@@ -767,7 +767,7 @@
     ctx.fillStyle = grad;
     ctx.fill();
 
-    // Closing price line
+    // Closing price line (exact same 2.2px weight as FX chart)
     ctx.beginPath();
     pts.forEach((p, i) => {
       const x = xOf(i);
@@ -776,8 +776,9 @@
       else ctx.lineTo(x, y);
     });
     ctx.strokeStyle = colLine;
-    ctx.lineWidth = isCompact ? 1.75 : 2.0;
+    ctx.lineWidth = 2.2;
     ctx.lineJoin = "round";
+    ctx.lineCap = "round";
     ctx.stroke();
 
     canvas.dataset.padL = String(padL);

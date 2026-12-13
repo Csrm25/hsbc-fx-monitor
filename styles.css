@@ -1971,3 +1971,42 @@ input:focus-visible {
     display: none;
   }
 }
+
+/* Match Stock Chart Panel Width & Proportions Identically to FX Chart Panel */
+.workspace-pane,
+.single-pane-grid,
+.panel,
+.panel-body {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.stock-range-strip {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.stock-range-strip .seg-btn {
+  flex-shrink: 0;
+  padding: 5px 8px;
+}
+
+[data-stock-pane="chart"] .chart-canvas-wrap {
+  height: clamp(220px, 36vh, 360px);
+}
+
+@media (max-width: 640px) {
+  [data-stock-pane="chart"] .chart-canvas-wrap {
+    height: clamp(200px, 52vw, 270px);
+  }
+  [data-stock-pane="chart"] .panel-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  [data-stock-pane="chart"] .stock-range-strip {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
