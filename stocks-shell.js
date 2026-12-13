@@ -820,21 +820,6 @@
     drawStockRsiChart(padL, padR);
   }
 
-  const QUICK_STOCK_SYMBOLS = [
-    "^HSI",
-    "^GSPC",
-    "0005.HK",
-    "0700.HK",
-    "9988.HK",
-    "1810.HK",
-    "2800.HK",
-    "NVDA",
-    "AAPL",
-    "TSLA",
-    "SPY",
-    "QQQ",
-  ];
-
   function switchFxSubTab(subtab) {
     const valid = ["rates", "chart", "converter", "alerts"].includes(subtab) ? subtab : "rates";
     document.querySelectorAll("[data-fx-subtab]").forEach((btn) => {
@@ -872,9 +857,10 @@
   function renderQuickStockChips() {
     const wrap = document.getElementById("stock-quick-chips");
     if (!wrap) return;
-    wrap.innerHTML = QUICK_STOCK_SYMBOLS.filter((s) => state.bySymbol[s])
-      .map((sym) => {
-        const item = state.bySymbol[sym];
+    const allItems = [...state.stocks, ...state.indices];
+    wrap.innerHTML = allItems
+      .map((item) => {
+        const sym = item.symbol;
         const active = state.activeSymbol === sym;
         const label = item.short || item.symbol;
         return `<button type="button" class="chip mono ${active ? "is-active" : ""}" data-quick-stock="${escapeHtml(sym)}">${escapeHtml(label)} ${escapeHtml(item.nameZh || "")}</button>`;

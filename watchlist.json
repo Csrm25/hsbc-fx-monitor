@@ -1,0 +1,14 @@
+{
+  "_comment": "以後想加或刪減股票，直接喺 GitHub 撳右上角支筆 (Edit) 改下面 stocks 名單再 Commit，GitHub Actions 會喺 30 秒內自動更新網站！支援美股代號 (例: AAPL, KO) 或港股代號 (例: 0005.HK, 0700.HK)。",
+  "stocks": [
+    { "symbol": "AAPL", "nameZh": "蘋果", "sector": "科技" },
+    { "symbol": "DIS", "nameZh": "迪士尼", "sector": "娛樂" },
+    { "symbol": "BA", "nameZh": "波音", "sector": "航空" },
+    { "symbol": "DELL", "nameZh": "戴爾科技", "sector": "AI硬件" },
+    { "symbol": "NVDA", "nameZh": "輝達", "sector": "AI晶片" },
+    { "symbol": "TSLA", "nameZh": "特斯拉", "sector": "電車" },
+    { "symbol": "SQQQ", "nameZh": "3倍做空納指 ETF", "sector": "反向ETF" },
+    { "symbol": "SOXS", "nameZh": "3倍做空半導體 ETF", "sector": "反向ETF" },
+    { "symbol": "SOXL", "nameZh": "3倍做多半導體 ETF", "sector": "槓桿ETF" }
+  ]
+}
