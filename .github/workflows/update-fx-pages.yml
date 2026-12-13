@@ -1,0 +1,75 @@
+name: Hourly FX Update & Deploy GitHub Pages
+
+on:
+  schedule:
+    # Runs every hour at minute 0 (UTC)
+    - cron: "0 * * * *"
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "data/fx-data.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "hsbc-fx-pages"
+  cancel-in-progress: false
+
+jobs:
+  update-and-deploy:
+    name: Fetch Official FX Data & Deploy Pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch official HSBC HK (zh_HK & en_HK) and Frankfurter 90D rates
+        run: python3 scripts/fetch_rates.py
+
+      - name: Commit updated fx-data.json to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/fx-data.json
+          if ! git diff --cached --quiet; then
+            TIMESTAMP=$(date -u +"%Y-%m-%d %H:%M UTC")
+            git commit -m "chore(data): update HSBC & Frankfurter FX rates (${TIMESTAMP}) [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "No changes in data/fx-data.json"
+          fi
+
+      - name: Assemble static site bundle
+        run: |
+          mkdir -p _site/data
+          cp index.html styles.css app.js favicon.svg .nojekyll _site/
+          cp data/fx-data.json _site/data/fx-data.json
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./_site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

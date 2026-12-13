@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-HK" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HSBC 匯率監察空間 | HKD 及 NZD 14 貨幣電匯現鈔牌價、Forex Club 換算器與 90 日走勢</title>
+  <meta
+    name="description"
+    content="實時監察香港滙豐 HSBC 全部 13 種外幣兌港元 (HKD) 及紐西蘭元 (NZD) 交叉電匯 (TT) 與現鈔 (Notes) 牌價，配備 HSBC Forex Club 差價折扣換算器、目標價到價監察及 7/30/90 日互動歷史走勢圖。"
+  />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+HK:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="top-crimson-bar"></div>
+
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand-group">
+        <svg class="brand-logo" viewBox="0 0 76 44" aria-hidden="true">
+          <polygon points="20,4 38,22 20,40 2,22" fill="#db0011" />
+          <polygon points="56,4 74,22 56,40 38,22" fill="#db0011" />
+          <polygon points="20,4 56,4 38,22" fill="#a8000d" />
+          <polygon points="20,40 56,40 38,22" fill="#a8000d" />
+        </svg>
+        <div class="brand-titles">
+          <h1 id="app-main-title" data-i18n="appTitle">HSBC 匯率監察空間</h1>
+          <div class="brand-subtitle">
+            <span class="status-dot" id="live-status-dot"></span>
+            <span id="data-source-caption">HSBC HK 官方牌價 (TT &amp; Notes) + Frankfurter 90 日歷史日線</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="masthead-actions">
+        <button type="button" class="btn btn-primary" id="btn-live-refresh" title="即時直接向 HSBC HK 及 Frankfurter 拉取最新匯率">
+          <span id="refresh-icon" aria-hidden="true">↻</span>
+          <span data-i18n="btnLiveRefresh">即時拉取牌價</span>
+        </button>
+        <button type="button" class="btn" id="btn-auto-poll" aria-pressed="false" title="每 60 秒自動拉取官方最新牌價並檢查到價提醒">
+          <span data-i18n="btnAutoPoll">60秒自動監察：關</span>
+        </button>
+        <button type="button" class="btn" id="btn-lang-toggle" title="切換繁體中文 / English">
+          <span id="lang-label">EN</span>
+        </button>
+        <button type="button" class="btn" id="btn-theme-toggle" title="切換淺色 / 深色主題">
+          <span id="theme-label">深色</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <!-- Quick Navigation & Timestamps -->
+    <nav class="section-nav" aria-label="功能分區導航">
+      <div class="nav-links">
+        <a class="nav-link" href="#section-analytics" data-i18n="navChartConv">走勢圖與 14 貨幣換算</a>
+        <a class="nav-link" href="#section-hkd-table" data-i18n="navHkdTable">HKD 基準牌價表 (13 幣)</a>
+        <a class="nav-link" href="#section-nzd-table" data-i18n="navNzdTable">NZD 交叉匯率表 (13 幣)</a>
+        <a class="nav-link" href="#section-alerts" data-i18n="navAlerts">目標價到價監察</a>
+      </div>
+      <div class="meta-timestamps">
+        <span><span data-i18n="lblHsbcTime">HSBC 牌價時間：</span><strong class="mono" id="hsbc-quote-time">載入中...</strong></span>
+        <span><span data-i18n="lblSnapshotTime">每小時快照：</span><strong class="mono" id="snapshot-time">載入中...</strong></span>
+      </div>
+    </nav>
+
+    <!-- 4-Tile Market Overview Strip -->
+    <section class="kpi-strip" aria-label="核心匯率概覽">
+      <div class="kpi-tile" id="kpi-usd-hkd" role="button" tabindex="0">
+        <div class="kpi-top">
+          <span class="kpi-pair">USD / HKD · 美元兌港元</span>
+          <span class="badge badge-neutral mono" id="kpi-usd-spread">差價 --</span>
+        </div>
+        <div class="kpi-main mono" id="kpi-usd-rate">-- / --</div>
+        <div class="kpi-sub">
+          <span data-i18n="kpiTtBuySell">電匯買入 / 電匯賣出</span>
+          <span class="mono" id="kpi-usd-mid">市場 --</span>
+        </div>
+      </div>
+
+      <div class="kpi-tile" id="kpi-nzd-hkd" role="button" tabindex="0">
+        <div class="kpi-top">
+          <span class="kpi-pair">NZD / HKD · 紐元兌港元</span>
+          <span class="badge badge-neutral mono" id="kpi-nzd-7d">7D --</span>
+        </div>
+        <div class="kpi-main mono" id="kpi-nzd-rate">-- / --</div>
+        <div class="kpi-sub">
+          <span data-i18n="kpiTtBuySell">電匯買入 / 電匯賣出</span>
+          <span class="mono" id="kpi-nzd-notes">現鈔 --</span>
+        </div>
+      </div>
+
+      <div class="kpi-tile" id="kpi-nzd-usd" role="button" tabindex="0">
+        <div class="kpi-top">
+          <span class="kpi-pair">NZD / USD · 紐元兌美元交叉</span>
+          <span class="badge badge-neutral mono" id="kpi-nzdusd-7d">7D --</span>
+        </div>
+        <div class="kpi-main mono" id="kpi-nzdusd-rate">-- / --</div>
+        <div class="kpi-sub">
+          <span data-i18n="kpiCrossOutIn">賣 NZD 實得 / 買 NZD 成本</span>
+          <span class="mono" id="kpi-nzdusd-mid">中間價 --</span>
+        </div>
+      </div>
+
+      <div class="kpi-tile" id="kpi-alerts-card" role="button" tabindex="0">
+        <div class="kpi-top">
+          <span class="kpi-pair" data-i18n="kpiAlertTitle">目標價到價監察</span>
+          <span class="badge badge-info" id="kpi-alert-badge">監察中</span>
+        </div>
+        <div class="kpi-main mono" id="kpi-alert-counts">0 已到價 / 0 監察</div>
+        <div class="kpi-sub">
+          <span id="kpi-alert-hint">點擊管理匯率到價提醒</span>
+          <span class="mono" id="kpi-fc-active">標準牌價 0%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Analytical Top Deck: 7/30/90D Interactive Chart + 14-Currency Forex Club Converter -->
+    <section class="analytical-grid" id="section-analytics" aria-label="互動走勢圖與貨幣換算器">
+      <!-- Left: 7/30/90D Interactive Trend Chart -->
+      <article class="panel" id="section-chart">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <h2 data-i18n="chartTitle">7 / 30 / 90 日互動匯率走勢圖</h2>
+            <p data-i18n="chartSubtitle">Frankfurter 歷史日線結合即時 HSBC 電匯買賣走廊對照（支援全部 14 種貨幣交叉）</p>
+          </div>
+          <div class="segmented" role="group" aria-label="走勢圖日數選擇">
+            <button type="button" class="seg-btn" id="chart-period-7" data-days="7" data-i18n="period7d">7日</button>
+            <button type="button" class="seg-btn is-active" id="chart-period-30" data-days="30" data-i18n="period30d">30日</button>
+            <button type="button" class="seg-btn" id="chart-period-90" data-days="90" data-i18n="period90d">90日</button>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <div class="quick-pairs" id="chart-quick-pairs" aria-label="熱門貨幣對快捷選擇">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div class="chart-toolbar">
+            <div class="pair-selector-group">
+              <label for="chart-base-select" class="stat-label" data-i18n="lblBase">基準</label>
+              <select id="chart-base-select" class="select-control mono"></select>
+              <button type="button" class="btn btn-sm" id="btn-chart-invert" title="反轉貨幣對方向">⇄</button>
+              <label for="chart-quote-select" class="stat-label" data-i18n="lblQuote">報價</label>
+              <select id="chart-quote-select" class="select-control mono"></select>
+            </div>
+
+            <div class="pair-selector-group">
+              <button type="button" class="btn btn-sm btn-active" id="btn-toggle-hsbc-band" aria-pressed="true">
+                <span data-i18n="btnShowHsbcBand">顯示 HSBC 電匯買賣線</span>
+              </button>
+              <button type="button" class="btn btn-sm" id="btn-chart-to-alert">
+                <span data-i18n="btnSetAlertFromChart">+ 設為監察</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="chart-readout-bar">
+            <div>
+              <span class="stat-label" id="chart-pair-heading">1 NZD 兌 HKD</span>
+              <div class="chart-current-rate mono" id="chart-latest-value">--</div>
+            </div>
+            <div class="chart-hover-detail mono" id="chart-hover-readout">
+              移動滑鼠或輕觸圖表查看每日收市價與差距
+            </div>
+          </div>
+
+          <div class="chart-canvas-wrap">
+            <canvas id="trend-canvas" aria-label="匯率歷史走勢互動圖表"></canvas>
+          </div>
+
+          <div class="chart-legend">
+            <span class="legend-item">
+              <span class="legend-swatch" style="background: var(--chart-line)"></span>
+              <span data-i18n="legendMarketMid">Frankfurter 每日市場中間價</span>
+            </span>
+            <span class="legend-item" id="legend-hsbc-sell">
+              <span class="legend-swatch" style="background: var(--chart-sell-line)"></span>
+              <span id="legend-sell-text">HSBC 現時電匯賣出 (客戶買入成本)</span>
+            </span>
+            <span class="legend-item" id="legend-hsbc-buy">
+              <span class="legend-swatch" style="background: var(--chart-buy-line)"></span>
+              <span id="legend-buy-text">HSBC 現時電匯買入 (客戶賣出實得)</span>
+            </span>
+          </div>
+
+          <div class="chart-stats-grid">
+            <div class="stat-item">
+              <span class="stat-label" data-i18n="statPeriodChange">區間升跌</span>
+              <span class="stat-value mono" id="chart-stat-change">--</span>
+              <span class="stat-sub mono" id="chart-stat-range-dates">--</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label" data-i18n="statHigh">區間最高</span>
+              <span class="stat-value mono" id="chart-stat-high">--</span>
+              <span class="stat-sub mono" id="chart-stat-high-date">--</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label" data-i18n="statLow">區間最低</span>
+              <span class="stat-value mono" id="chart-stat-low">--</span>
+              <span class="stat-sub mono" id="chart-stat-low-date">--</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label" data-i18n="statPercentile">區間平均 / 分位位置</span>
+              <span class="stat-value mono" id="chart-stat-avg">--</span>
+              <span class="stat-sub" id="chart-stat-percentile">--</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Right: 14-Currency Converter with HSBC Forex Club Spread Discount -->
+      <article class="panel" id="section-converter">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <h2 data-i18n="convTitle">14 貨幣換算器（含 Forex Club 折扣）</h2>
+            <p data-i18n="convSubtitle">支援港元及 13 種外幣雙向電匯 / 現鈔試算與滙豐尊尚兌匯差價減免</p>
+          </div>
+          <div class="segmented" role="group" aria-label="兌換渠道選擇">
+            <button type="button" class="seg-btn is-active" id="conv-mode-tt" data-mode="tt" data-i18n="modeTT">電匯 TT</button>
+            <button type="button" class="seg-btn" id="conv-mode-notes" data-mode="notes" data-i18n="modeNotes">現鈔 Notes</button>
+          </div>
+        </div>
+
+        <div class="panel-body converter-stack">
+          <!-- HSBC Forex Club Tier Selector -->
+          <div class="forex-club-box">
+            <div class="fc-header">
+              <span class="fc-title" data-i18n="fcBoxTitle">HSBC Forex Club（滙豐尊尚兌匯）差價折扣</span>
+              <span class="badge badge-pos mono" id="fc-current-badge">標準 0%</span>
+            </div>
+            <div class="fc-tiers" id="fc-tier-buttons">
+              <button type="button" class="tier-btn is-active" data-discount="0">青綠 Green · 0%</button>
+              <button type="button" class="tier-btn" data-discount="5">青銅 Bronze · 5%</button>
+              <button type="button" class="tier-btn" data-discount="10">白銀 Silver · 10%</button>
+              <button type="button" class="tier-btn" data-discount="15">黃金 Gold · 15%</button>
+              <button type="button" class="tier-btn" data-discount="30">白金 Platinum · 30%</button>
+              <button type="button" class="tier-btn" data-discount="50">折扣券 Promo · 50%</button>
+            </div>
+            <div class="fc-slider-row">
+              <label for="fc-discount-slider" data-i18n="fcCustomLabel">自訂折扣</label>
+              <input type="range" id="fc-discount-slider" min="0" max="100" step="1" value="0" />
+              <input type="number" id="fc-discount-input" class="input-control mono fc-pct-input" min="0" max="100" step="1" value="0" aria-label="自訂差價折扣百分比" />
+              <span>%</span>
+            </div>
+          </div>
+
+          <!-- Sell (From) Box -->
+          <div class="ccy-field-box">
+            <div class="ccy-field-label">
+              <span data-i18n="lblYouSell">你賣出（兌出貨幣）</span>
+              <span id="conv-from-name">港元 · Hong Kong Dollar</span>
+            </div>
+            <div class="ccy-field-row">
+              <select id="conv-from-ccy" class="ccy-select mono" aria-label="兌出貨幣"></select>
+              <input
+                type="number"
+                id="conv-from-amount"
+                class="ccy-amount-input"
+                value="10000"
+                min="0"
+                step="any"
+                aria-label="兌出金額"
+              />
+            </div>
+          </div>
+
+          <!-- Swap & Quick Amount Chips -->
+          <div class="swap-divider">
+            <button type="button" class="btn btn-sm" id="btn-conv-swap">
+              <span>⇅</span>
+              <span data-i18n="btnSwapCcy">互換貨幣</span>
+            </button>
+            <div class="quick-amounts" id="conv-quick-amounts">
+              <button type="button" class="chip mono" data-amt="1000">1,000</button>
+              <button type="button" class="chip mono" data-amt="10000">10,000</button>
+              <button type="button" class="chip mono" data-amt="50000">50,000</button>
+              <button type="button" class="chip mono" data-amt="100000">100,000</button>
+            </div>
+          </div>
+
+          <!-- Buy (To) Box -->
+          <div class="ccy-field-box">
+            <div class="ccy-field-label">
+              <span data-i18n="lblYouReceive">你實收（兌入貨幣 · 可直接反算）</span>
+              <span id="conv-to-name">紐西蘭元 · New Zealand Dollar</span>
+            </div>
+            <div class="ccy-field-row">
+              <select id="conv-to-ccy" class="ccy-select mono" aria-label="兌入貨幣"></select>
+              <input
+                type="number"
+                id="conv-to-amount"
+                class="ccy-amount-input"
+                value="0"
+                min="0"
+                step="any"
+                aria-label="兌入實收金額"
+              />
+            </div>
+          </div>
+
+          <!-- Execution Breakdown -->
+          <div id="conv-warning-box" class="conv-warning" hidden></div>
+
+          <div class="conv-summary">
+            <div class="conv-row">
+              <span data-i18n="convEffectiveRate">折後實際成交匯率</span>
+              <strong class="mono" id="conv-effective-rate">--</strong>
+            </div>
+            <div class="conv-row">
+              <span data-i18n="convInverseRate">反向折算匯率</span>
+              <span class="mono" id="conv-inverse-rate">--</span>
+            </div>
+            <div class="conv-row">
+              <span data-i18n="convStandardRate">HSBC 標準無折扣牌價</span>
+              <span class="mono" id="conv-standard-rate">--</span>
+            </div>
+            <div class="conv-row">
+              <span data-i18n="convMarketMid">Frankfurter 國際市場中間價</span>
+              <span class="mono" id="conv-market-rate">--</span>
+            </div>
+            <div class="conv-row">
+              <span data-i18n="convSpreadCost">隱含買賣差價成本</span>
+              <span class="mono" id="conv-spread-cost">--</span>
+            </div>
+
+            <div class="conv-savings" id="conv-savings-banner" hidden>
+              <span data-i18n="convSavedLabel">Forex Club 差價折扣已多換／節省</span>
+              <span class="mono" id="conv-saved-amount">--</span>
+            </div>
+
+            <div style="display: flex; gap: 8px; margin-top: 4px;">
+              <button type="button" class="btn btn-sm" id="btn-conv-view-chart" style="flex: 1;">
+                <span data-i18n="btnViewPairChart">查看此貨幣對走勢</span>
+              </button>
+              <button type="button" class="btn btn-sm btn-active" id="btn-conv-add-alert" style="flex: 1;">
+                <span data-i18n="btnAlertThisPair">+ 建立此貨幣對到價監察</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Dual Benchmark Tables Controls + HKD Table + NZD Cross Table -->
+    <section class="tables-section" aria-label="HKD 基準牌價表與 NZD 交叉匯率表">
+      <!-- Shared Table Filter & Display Toolbar -->
+      <div class="table-controls-bar">
+        <div class="controls-left">
+          <div class="segmented" role="group" aria-label="牌價表顯示模式">
+            <button type="button" class="seg-btn is-active" id="view-both-tables" data-view="both" data-i18n="viewBoth">雙表同屏顯示</button>
+            <button type="button" class="seg-btn" id="view-hkd-only" data-view="hkd" data-i18n="viewHkdOnly">只看 HKD 基準表</button>
+            <button type="button" class="seg-btn" id="view-nzd-only" data-view="nzd" data-i18n="viewNzdOnly">只看 NZD 交叉表</button>
+          </div>
+          <input
+            type="search"
+            id="table-search-input"
+            class="input-control"
+            placeholder="搜尋貨幣 (例: NZD, JPY, 日圓, 英鎊...)"
+            aria-label="搜尋貨幣代碼或名稱"
+          />
+        </div>
+
+        <div class="controls-right">
+          <div class="segmented" role="group" aria-label="報價單位切換">
+            <button type="button" class="seg-btn is-active" id="unit-mode-1" data-unit="1" data-i18n="unitPer1">每 1 單位官方原值</button>
+            <button type="button" class="seg-btn" id="unit-mode-100" data-unit="100" data-i18n="unitSmart100">JPY/PHP/THB 以 100 單位顯示</button>
+          </div>
+          <button type="button" class="btn btn-sm" id="btn-apply-fc-tables" aria-pressed="true" title="在表格同步顯示右上方換算器所選的 Forex Club 折後電匯價">
+            <span id="lbl-table-fc-sync">表格同步 Forex Club 折扣：開</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Table 1: HKD Base Table (HKD vs All 13 HSBC HK Foreign Currencies) -->
+      <article class="panel" id="section-hkd-table">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <h2 data-i18n="hkdTableTitle">HKD 基準牌價表 — 港元兌全部 13 種 HSBC HK 外幣</h2>
+            <p data-i18n="hkdTableDesc">官方每單位外幣折合港元 (1 外幣 = X HKD) 之電匯 (TT) 與現鈔 (Notes) 銀行買入／賣出牌價</p>
+          </div>
+          <span class="badge badge-neutral mono" id="hkd-table-count">13 種外幣</span>
+        </div>
+
+        <div class="table-scroll">
+          <table class="fx-table" id="hkd-rates-table">
+            <thead>
+              <tr>
+                <th class="sortable" data-sort="ccy" data-table="hkd" data-i18n="thCcy">貨幣 (CCY) ↕</th>
+                <th class="sortable" data-sort="ttBuy" data-table="hkd" data-i18n="thTtBuy">電匯買入 (TT Buy) ↕</th>
+                <th class="sortable" data-sort="ttSell" data-table="hkd" data-i18n="thTtSell">電匯賣出 (TT Sell) ↕</th>
+                <th class="sortable" data-sort="ttSpreadPct" data-table="hkd" data-i18n="thTtSpread">電匯差價 ↕</th>
+                <th class="sortable" data-sort="notesBuy" data-table="hkd" data-i18n="thNotesBuy">現鈔買入 (Notes) ↕</th>
+                <th class="sortable" data-sort="notesSell" data-table="hkd" data-i18n="thNotesSell">現鈔賣出 (Notes) ↕</th>
+                <th class="sortable" data-sort="marketMidHkd" data-table="hkd" data-i18n="thMarketMid">國際中間價 ↕</th>
+                <th class="sortable" data-sort="change7dPct" data-table="hkd" data-i18n="th7dTrend">7日走勢 ↕</th>
+                <th data-i18n="thActions">快捷操作</th>
+              </tr>
+            </thead>
+            <tbody id="hkd-table-body">
+              <!-- Populated by app.js -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-footnote">
+          <span data-i18n="hkdFootnote1">註：牌價以銀行角度報價 — 客戶用 HKD 買外幣看「賣出 (Sell)」，客戶賣外幣換回 HKD 看「買入 (Buy)」。MYR 官方僅提供電匯賣出價。</span>
+          <span class="mono" id="hkd-footnote-fc">Forex Club 折扣預覽：標準牌價 (0%)</span>
+        </div>
+      </article>
+
+      <!-- Table 2: NZD Base Cross-Rate Table (NZD vs All Other 13 HSBC Currencies) -->
+      <article class="panel" id="section-nzd-table">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <h2 data-i18n="nzdTableTitle">NZD 基準交叉匯率表 — 紐西蘭元兌其他全部 13 種 HSBC 貨幣</h2>
+            <p id="nzd-table-desc" data-i18n="nzdTableDesc">涵蓋港元 (HKD) 及另外 12 種外幣之 HSBC 雙腿電匯／現鈔實際交叉成交價與國際中間價對照</p>
+          </div>
+
+          <div class="segmented" role="group" aria-label="NZD 交叉報價方向">
+            <button type="button" class="seg-btn is-active" id="nzd-dir-from" data-dir="nzd_base" data-i18n="nzdDirFrom">1 NZD = X 貨幣</button>
+            <button type="button" class="seg-btn" id="nzd-dir-to" data-dir="ccy_base" data-i18n="nzdDirTo">1 貨幣 = X NZD</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="fx-table" id="nzd-rates-table">
+            <thead>
+              <tr id="nzd-table-head-row">
+                <th class="sortable" data-sort="ccy" data-table="nzd" data-i18n="thTargetCcy">目標貨幣 (13 幣) ↕</th>
+                <th class="sortable" data-sort="ttOut" data-table="nzd" id="th-nzd-tt-out">電匯：賣 1 NZD 實得 ↕</th>
+                <th class="sortable" data-sort="ttIn" data-table="nzd" id="th-nzd-tt-in">電匯：買 1 NZD 成本 ↕</th>
+                <th class="sortable" data-sort="ttSpreadPct" data-table="nzd" data-i18n="thCrossSpread">交叉差價 ↕</th>
+                <th class="sortable" data-sort="notesOut" data-table="nzd" id="th-nzd-notes-out">現鈔：賣 NZD 實得 ↕</th>
+                <th class="sortable" data-sort="notesIn" data-table="nzd" id="th-nzd-notes-in">現鈔：買 NZD 成本 ↕</th>
+                <th class="sortable" data-sort="marketMid" data-table="nzd" data-i18n="thCrossMid">國際交叉中間價 ↕</th>
+                <th class="sortable" data-sort="change7dPct" data-table="nzd" data-i18n="thCross7d">7日交叉走勢 ↕</th>
+                <th data-i18n="thActions">快捷操作</th>
+              </tr>
+            </thead>
+            <tbody id="nzd-table-body">
+              <!-- Populated by app.js -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-footnote">
+          <span id="nzd-footnote-formula">計算公式：賣出 NZD 兌入外幣 = NZD 買入價 ÷ 目標外幣賣出價；以其他外幣買入 NZD = NZD 賣出價 ÷ 目標外幣買入價（兌 HKD 則為單腿直接牌價）。</span>
+          <span class="mono" id="nzd-anchor-ref">NZD/HKD 基準：--</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Target Rate Alert & Price Monitoring Desk -->
+    <section class="alerts-section" id="section-alerts" aria-label="目標價到價監察">
+      <article class="panel">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <h2 data-i18n="alertsTitle">目標價到價監察（Price Target Watchlist）</h2>
+            <p data-i18n="alertsSubtitle">支援全部 14 種貨幣對（HKD 直盤及 NZD 交叉盤），儲存在本地瀏覽器並支援桌面通知與提示音</p>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <button type="button" class="btn btn-sm" id="btn-enable-notify">
+              <span id="lbl-notify-perm">啟用瀏覽器到價通知</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-active" id="btn-toggle-sound" aria-pressed="true">
+              <span id="lbl-sound-toggle">到價提示音：開</span>
+            </button>
+            <button type="button" class="btn btn-sm" id="btn-reset-sample-alerts">
+              <span data-i18n="btnResetSamples">載入常用範例</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-body alerts-layout">
+          <!-- Add Alert Form -->
+          <form class="alert-form-box" id="alert-create-form">
+            <div class="form-row">
+              <label data-i18n="alertFormPair">監察貨幣對（1 基準貨幣 = X 報價貨幣）</label>
+              <div class="form-pair-grid">
+                <select id="alert-base-ccy" class="select-control mono" aria-label="監察基準貨幣"></select>
+                <button type="button" class="btn btn-sm" id="btn-alert-swap" title="互換貨幣">⇄</button>
+                <select id="alert-quote-ccy" class="select-control mono" aria-label="監察報價貨幣"></select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label for="alert-rate-type" data-i18n="alertFormType">監察牌價類型</label>
+              <select id="alert-rate-type" class="select-control">
+                <option value="tt_buy_base">HSBC 電匯：買入基準貨幣成本 (Bank Sell)</option>
+                <option value="tt_sell_base">HSBC 電匯：賣出基準貨幣實得 (Bank Buy)</option>
+                <option value="fc_buy_base">Forex Club 折後：買入基準貨幣成本</option>
+                <option value="fc_sell_base">Forex Club 折後：賣出基準貨幣實得</option>
+                <option value="notes_buy_base">HSBC 現鈔：買入基準貨幣成本</option>
+                <option value="market_mid">Frankfurter 國際市場中間價</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <label for="alert-condition" data-i18n="alertFormCond">觸發條件</label>
+              <select id="alert-condition" class="select-control">
+                <option value="lte">≤ 低於或等於目標價（趁低買入）</option>
+                <option value="gte">≥ 高於或等於目標價（趁高兌回）</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                <label for="alert-target-input" data-i18n="alertFormTarget">目標匯率</label>
+                <span class="stat-sub mono" id="alert-current-preview">現價：--</span>
+              </div>
+              <input
+                type="number"
+                id="alert-target-input"
+                class="input-control mono"
+                step="any"
+                min="0"
+                required
+                placeholder="輸入目標匯率..."
+              />
+              <div class="preset-btns" id="alert-preset-btns">
+                <button type="button" class="chip mono" data-offset="-0.01">-1%</button>
+                <button type="button" class="chip mono" data-offset="-0.005">-0.5%</button>
+                <button type="button" class="chip mono" data-offset="0">現價</button>
+                <button type="button" class="chip mono" data-offset="0.005">+0.5%</button>
+                <button type="button" class="chip mono" data-offset="0.01">+1%</button>
+                <button type="button" class="chip" data-special="low30">30日低</button>
+                <button type="button" class="chip" data-special="high30">30日高</button>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label for="alert-note-input" data-i18n="alertFormNote">備註（選填）</label>
+              <input
+                type="text"
+                id="alert-note-input"
+                class="input-control"
+                maxlength="60"
+                placeholder="例：紐西蘭學費電匯 / 旅行唱Yen..."
+              />
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="btn-submit-alert">
+              <span data-i18n="btnAddAlert">+ 新增到價監察</span>
+            </button>
+          </form>
+
+          <!-- Active Watchlist -->
+          <div>
+            <div class="alerts-list" id="alerts-list-container">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <footer class="site-footer">
+      <div>
+        <strong>HSBC 匯率監察空間</strong> · 官方牌價源：
+        <a href="https://rbwm-api.hsbc.com.hk/digital-pws-tools-investments-eapi-prod-proxy/v1/investments/exchange-rate?locale=zh_HK" target="_blank" rel="noopener noreferrer">HSBC HK Exchange Rate API (zh_HK / en_HK)</a>
+        · 90 日歷史數據源：
+        <a href="https://api.frankfurter.dev/v1/" target="_blank" rel="noopener noreferrer">Frankfurter API (ECB)</a>
+      </div>
+      <div>
+        由 GitHub Actions 每小時自動更新並部署至 GitHub Pages · 僅供資訊參考，實際交易匯率以 HSBC HK App 即時報價為準。
+      </div>
+    </footer>
+  </main>
+
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

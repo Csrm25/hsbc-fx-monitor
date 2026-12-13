@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="HSBC FX Monitor">
+  <rect width="64" height="64" rx="14" fill="#ffffff"/>
+  <polygon points="16,18 32,32 16,46 4,32" fill="#db0011"/>
+  <polygon points="48,18 60,32 48,46 32,32" fill="#db0011"/>
+  <polygon points="16,18 48,18 32,32" fill="#b0000d"/>
+  <polygon points="16,46 48,46 32,32" fill="#b0000d"/>
+</svg>
