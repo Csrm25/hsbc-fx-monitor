@@ -1,45 +1,61 @@
 /* ==========================================================================
-   Workspace Tab Switcher & Stock Monitor Shell (Modular Extension)
+   Workspace Tab Switcher & Live HKEX / US Stock Monitor Engine
    ========================================================================== */
 (() => {
   "use strict";
 
-  const STOCK_STORAGE_KEY = "hsbc_workspace_stock_watchlist_v1";
+  const CUSTOM_STOCKS_KEY = "hsbc_workspace_custom_stocks_v2";
+  const STOCK_TARGETS_KEY = "hsbc_workspace_stock_targets_v2";
 
-  const DEFAULT_WATCHLIST = [
-    { symbol: "0005.HK", market: "HKEX", name: "滙豐控股 HSBC", target: "75.00", note: "收息核心股（待接駁實時報價）" },
-    { symbol: "0700.HK", market: "HKEX", name: "騰訊控股 Tencent", target: "420.00", note: "港股科技龍頭" },
-    { symbol: "AAPL", market: "US", name: "Apple Inc.", target: "220.00", note: "美股觀察名單" },
-    { symbol: "NVDA", market: "US", name: "NVIDIA Corp.", target: "130.00", note: "AI 晶片焦點" },
-    { symbol: "AIR.NZ", market: "NZX", name: "Air New Zealand", target: "0.60", note: "紐股觀察（配合 NZD 監察）" },
-  ];
+  const state = {
+    activeTab: "fx",
+    data: null,
+    indices: [],
+    stocks: [],
+    bySymbol: {},
+    customStocks: [], // user-added { symbol, market, nameZh, ccy }
+    targets: {}, // symbol -> number
+    marketFilter: "ALL", // 'ALL' | 'HKEX' | 'US'
+    searchQuery: "",
+    activeSymbol: "0005.HK",
+    chartRange: "3M", // '1M' | '3M' | '6M' | '1Y'
+    hoverIndex: null,
+    chartPoints: [],
+  };
 
-  let activeTab = "fx";
-  let activeMarketFilter = "ALL";
-  let watchlist = [];
-
-  function loadWatchlist() {
+  function loadLocalPrefs() {
     try {
-      const raw = localStorage.getItem(STOCK_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
+      const cRaw = localStorage.getItem(CUSTOM_STOCKS_KEY);
+      if (cRaw) {
+        const parsed = JSON.parse(cRaw);
         if (Array.isArray(parsed)) {
-          watchlist = parsed;
-          return;
+          state.customStocks = parsed.filter((s) => s.market === "HKEX" || s.market === "US");
         }
       }
+      const tRaw = localStorage.getItem(STOCK_TARGETS_KEY);
+      if (tRaw) {
+        const parsedT = JSON.parse(tRaw);
+        if (parsedT && typeof parsedT === "object") state.targets = parsedT;
+      } else {
+        // Sensible starter targets for HKEX & US flagship names
+        state.targets = {
+          "0005.HK": 120.0,
+          "0700.HK": 400.0,
+          "NVDA": 125.0,
+          "AAPL": 215.0,
+        };
+      }
     } catch {
-      // ignore storage error
+      // ignore storage errors
     }
-    watchlist = [...DEFAULT_WATCHLIST];
-    saveWatchlist();
   }
 
-  function saveWatchlist() {
+  function saveLocalPrefs() {
     try {
-      localStorage.setItem(STOCK_STORAGE_KEY, JSON.stringify(watchlist));
+      localStorage.setItem(CUSTOM_STOCKS_KEY, JSON.stringify(state.customStocks));
+      localStorage.setItem(STOCK_TARGETS_KEY, JSON.stringify(state.targets));
     } catch {
-      // ignore storage error
+      // ignore storage errors
     }
   }
 
@@ -51,37 +67,173 @@
       .replace(/"/g, "&quot;");
   }
 
-  function detectMarket(symbol) {
-    const s = symbol.toUpperCase();
-    if (s.endsWith(".HK") || /^\d{4,5}$/.test(s)) return "HKEX";
-    if (s.endsWith(".NZ")) return "NZX";
-    return "US";
+  function formatNum(val, decimals = 2) {
+    if (val == null || !Number.isFinite(Number(val))) return "—";
+    return Number(val).toLocaleString("en-US", {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    });
+  }
+
+  function formatPct(val) {
+    if (val == null || !Number.isFinite(Number(val))) return "—";
+    const n = Number(val);
+    return `${n > 0 ? "+" : ""}${n.toFixed(2)}%`;
+  }
+
+  function formatVolume(v) {
+    if (!v || !Number.isFinite(v)) return "—";
+    if (v >= 1e9) return `${(v / 1e9).toFixed(2)}B`;
+    if (v >= 1e6) return `${(v / 1e6).toFixed(2)}M`;
+    if (v >= 1e3) return `${(v / 1e3).toFixed(1)}K`;
+    return String(v);
+  }
+
+  function normalizeTicker(raw) {
+    const clean = String(raw || "").trim().toUpperCase();
+    if (!clean) return { symbol: "", market: "US", ccy: "USD" };
+    // Auto-pad 1-4 digit HKEX stock codes like "5" or "0700" -> "0005.HK" / "0700.HK"
+    if (/^\d{1,5}$/.test(clean)) {
+      const padded = clean.padStart(4, "0");
+      return { symbol: `${padded}.HK`, market: "HKEX", ccy: "HKD" };
+    }
+    if (clean.endsWith(".HK")) {
+      return { symbol: clean, market: "HKEX", ccy: "HKD" };
+    }
+    return { symbol: clean, market: "US", ccy: "USD" };
+  }
+
+  function buildSparkline(series) {
+    if (!series || series.length < 2) return '<span class="rate-na">—</span>';
+    const slice = series.slice(-22);
+    const vals = slice.map((p) => p.c);
+    const w = 66;
+    const h = 22;
+    const pad = 2;
+    const min = Math.min(...vals);
+    const max = Math.max(...vals);
+    const span = max - min || 1;
+    const pts = vals.map((v, i) => {
+      const x = pad + (i / (vals.length - 1)) * (w - pad * 2);
+      const y = h - pad - ((v - min) / span) * (h - pad * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+    const up = vals[vals.length - 1] >= vals[0];
+    const stroke = up ? "var(--positive)" : "var(--negative)";
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
+      <polyline fill="none" stroke="${stroke}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" points="${pts.join(" ")}" />
+    </svg>`;
   }
 
   function switchWorkspaceTab(tabName) {
-    activeTab = tabName === "stocks" ? "stocks" : "fx";
+    state.activeTab = tabName === "stocks" ? "stocks" : "fx";
     const fxPane = document.getElementById("tab-panel-fx");
     const stockPane = document.getElementById("tab-panel-stocks");
 
-    if (fxPane) fxPane.hidden = activeTab !== "fx";
-    if (stockPane) stockPane.hidden = activeTab !== "stocks";
+    if (fxPane) fxPane.hidden = state.activeTab !== "fx";
+    if (stockPane) stockPane.hidden = state.activeTab !== "stocks";
 
     document.querySelectorAll(".workspace-tab").forEach((btn) => {
-      const isMatch = btn.dataset.workspaceTab === activeTab;
+      const isMatch = btn.dataset.workspaceTab === state.activeTab;
       btn.classList.toggle("is-active", isMatch);
       btn.setAttribute("aria-selected", String(isMatch));
     });
 
-    if (activeTab === "fx") {
-      // Trigger canvas redraw when returning to FX tab
-      window.dispatchEvent(new Event("resize"));
-    }
+    // Redraw whichever chart canvas is now visible
+    requestAnimationFrame(() => {
+      if (state.activeTab === "stocks") {
+        drawStockChart();
+      } else {
+        window.dispatchEvent(new Event("resize"));
+      }
+    });
 
     try {
-      history.replaceState(null, "", activeTab === "stocks" ? "#stocks" : "#fx");
+      history.replaceState(null, "", state.activeTab === "stocks" ? "#stocks" : "#fx");
     } catch {
       // ignore history errors
     }
+  }
+
+  async function loadStockData() {
+    try {
+      const resp = await fetch(`./data/stocks-data.json?t=${Date.now()}`);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const payload = await resp.json();
+      state.data = payload;
+      state.indices = payload.indices || [];
+      state.stocks = payload.stocks || [];
+      state.bySymbol = {};
+      for (const item of [...state.indices, ...state.stocks]) {
+        state.bySymbol[item.symbol] = item;
+      }
+      renderAllStocks();
+    } catch (err) {
+      const statusEl = document.getElementById("stock-update-time");
+      if (statusEl) statusEl.textContent = `載入失敗 (${err.message})`;
+    }
+  }
+
+  function renderIndices() {
+    const grid = document.getElementById("stock-indices-grid");
+    if (!grid) return;
+
+    const timeEl = document.getElementById("stock-update-time");
+    if (timeEl && state.data?.meta) {
+      timeEl.textContent = state.data.meta.generatedAtHkt || state.data.meta.generatedAtUtc || "—";
+    }
+
+    if (!state.indices.length) return;
+
+    grid.innerHTML = state.indices
+      .map((idx) => {
+        const up = idx.changePct >= 0;
+        const badgeCls = up ? "badge-pos" : "badge-neg";
+        const isSelected = state.activeSymbol === idx.symbol;
+        const mktCls = idx.market === "HKEX" ? "market-pill-hk" : "market-pill-us";
+        return `<div class="kpi-tile ${isSelected ? "is-selected-tile" : ""}" role="button" tabindex="0" data-select-stock="${escapeHtml(idx.symbol)}">
+          <div class="kpi-top">
+            <span class="kpi-pair">
+              <span class="market-pill ${mktCls}">${escapeHtml(idx.market)}</span>
+              ${escapeHtml(idx.short)} · ${escapeHtml(idx.nameZh)}
+            </span>
+            <span class="badge mono ${badgeCls}">${formatPct(idx.changePct)}</span>
+          </div>
+          <div class="kpi-main mono">${formatNum(idx.price, 2)}</div>
+          <div class="kpi-sub">
+            <span class="mono">${idx.change >= 0 ? "+" : ""}${formatNum(idx.change, 2)}</span>
+            <span class="mono">52W ${formatNum(idx.low52w, 0)}–${formatNum(idx.high52w, 0)}</span>
+          </div>
+        </div>`;
+      })
+      .join("");
+  }
+
+  function getMergedStocks() {
+    const list = [...state.stocks];
+    const seen = new Set(list.map((s) => s.symbol));
+    for (const c of state.customStocks) {
+      if (!seen.has(c.symbol)) {
+        list.unshift({
+          symbol: c.symbol,
+          market: c.market,
+          nameZh: c.nameZh || c.symbol,
+          nameEn: c.nameZh || c.symbol,
+          ccy: c.ccy || (c.market === "HKEX" ? "HKD" : "USD"),
+          sector: "自訂",
+          price: null,
+          prevClose: null,
+          change: null,
+          changePct: null,
+          high52w: null,
+          low52w: null,
+          ma20: null,
+          series: [],
+          isCustomOnly: true,
+        });
+      }
+    }
+    return list;
   }
 
   function renderWatchlist() {
@@ -89,70 +241,374 @@
     const countEl = document.getElementById("stock-watchlist-count");
     if (!tbody) return;
 
-    const filtered =
-      activeMarketFilter === "ALL"
-        ? watchlist
-        : watchlist.filter((item) => item.market === activeMarketFilter);
+    const q = state.searchQuery.trim().toLowerCase();
+    let rows = getMergedStocks();
 
-    if (countEl) {
-      countEl.textContent = `${filtered.length} 隻自選股`;
+    if (state.marketFilter !== "ALL") {
+      rows = rows.filter((s) => s.market === state.marketFilter);
+    }
+    if (q) {
+      rows = rows.filter(
+        (s) =>
+          s.symbol.toLowerCase().includes(q) ||
+          (s.nameZh || "").toLowerCase().includes(q) ||
+          (s.nameEn || "").toLowerCase().includes(q) ||
+          (s.sector || "").toLowerCase().includes(q)
+      );
     }
 
-    if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:26px; color:var(--text-muted);">暫無此市場嘅自選股，可於上方輸入股票代號新增。</td></tr>`;
+    if (countEl) {
+      countEl.textContent = `${rows.length} 隻港美股`;
+    }
+
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:26px; color:var(--text-muted);">暫無符合條件嘅港股或美股。</td></tr>`;
       return;
     }
 
-    tbody.innerHTML = filtered
-      .map(
-        (item) => `<tr>
-        <td>
-          <div class="ccy-cell">
-            <span class="ccy-badge">${escapeHtml(item.market)}</span>
-            <div class="ccy-names">
-              <span class="ccy-name-primary mono">${escapeHtml(item.symbol)}</span>
-              <span class="ccy-name-secondary">${escapeHtml(item.name || "自訂股票")}</span>
+    tbody.innerHTML = rows
+      .map((s) => {
+        const up = (s.changePct ?? 0) >= 0;
+        const chgCls = s.changePct == null ? "badge-neutral" : up ? "badge-pos" : "badge-neg";
+        const mktCls = s.market === "HKEX" ? "is-hkex" : "is-us";
+        const isSelected = state.activeSymbol === s.symbol;
+
+        const target = state.targets[s.symbol];
+        let targetCell = '<span class="rate-na">未設定</span>';
+        if (target != null && Number.isFinite(Number(target))) {
+          const tVal = Number(target);
+          const hit = s.price != null && s.price <= tVal;
+          const dist = s.price != null ? ((s.price - tVal) / tVal) * 100 : null;
+          targetCell = hit
+            ? `<span class="badge badge-pos mono">≤ ${formatNum(tVal)} 已到價</span>`
+            : `<span class="mono">${formatNum(tVal)}</span>${
+                dist != null ? ` <span class="stat-sub mono">(${formatPct(dist)})</span>` : ""
+              }`;
+        }
+
+        // 52W position bar
+        let rangeHtml = '<span class="rate-na">—</span>';
+        if (s.price != null && s.low52w != null && s.high52w != null && s.high52w > s.low52w) {
+          const pct = Math.min(100, Math.max(0, ((s.price - s.low52w) / (s.high52w - s.low52w)) * 100));
+          rangeHtml = `<div class="range-bar-wrap" title="52週範圍: ${formatNum(s.low52w)} - ${formatNum(s.high52w)}">
+            <div class="range-bar-track"><span class="range-bar-dot" style="left:${pct.toFixed(0)}%"></span></div>
+            <span class="stat-sub mono">${Math.round(pct)}%</span>
+          </div>`;
+        }
+
+        return `<tr class="${isSelected ? "is-highlighted" : ""}" data-stock-row="${escapeHtml(s.symbol)}">
+          <td>
+            <div class="ccy-cell">
+              <span class="ccy-badge ${mktCls}">${escapeHtml(s.market)}</span>
+              <div class="ccy-names">
+                <span class="ccy-name-primary mono">${escapeHtml(s.symbol)} <span class="sector-tag">${escapeHtml(s.sector || "")}</span></span>
+                <span class="ccy-name-secondary">${escapeHtml(s.nameZh)} · ${escapeHtml(s.nameEn)}</span>
+              </div>
             </div>
-          </div>
-        </td>
-        <td class="mono rate-na">待接駁 API</td>
-        <td class="mono rate-na">—</td>
-        <td class="mono">${item.target ? escapeHtml(item.target) : "—"}</td>
-        <td><span class="badge badge-neutral">外殼預備中</span></td>
-        <td style="text-align:left; color:var(--text-secondary);">${escapeHtml(item.note || "—")}</td>
-        <td>
-          <div class="row-actions">
-            <button type="button" class="btn btn-sm js-stock-select" data-symbol="${escapeHtml(item.symbol)}">圖表</button>
-            <button type="button" class="btn btn-sm js-stock-remove" data-symbol="${escapeHtml(item.symbol)}" aria-label="移除">✕</button>
-          </div>
-        </td>
-      </tr>`
-      )
+          </td>
+          <td class="mono rate-strong">${s.price != null ? `${formatNum(s.price)} <span class="stat-sub">${escapeHtml(s.ccy)}</span>` : '<span class="rate-na">待更新</span>'}</td>
+          <td><span class="badge mono ${chgCls}">${formatPct(s.changePct)}</span></td>
+          <td>${rangeHtml}</td>
+          <td>${targetCell}</td>
+          <td>${buildSparkline(s.series)}</td>
+          <td>
+            <div class="row-actions">
+              <button type="button" class="btn btn-sm js-stock-chart" data-symbol="${escapeHtml(s.symbol)}">走勢</button>
+              ${
+                s.isCustomOnly
+                  ? `<button type="button" class="btn btn-sm js-stock-remove" data-symbol="${escapeHtml(s.symbol)}" aria-label="移除">✕</button>`
+                  : `<button type="button" class="btn btn-sm js-stock-target" data-symbol="${escapeHtml(s.symbol)}">目標</button>`
+              }
+            </div>
+          </td>
+        </tr>`;
+      })
       .join("");
   }
 
-  function init() {
-    loadWatchlist();
+  function getStockSeriesForRange(item, rangeKey) {
+    const all = item?.series || [];
+    if (!all.length) return [];
+    const daysMap = { "1M": 31, "3M": 92, "6M": 184, "1Y": 366 };
+    const days = daysMap[rangeKey] || 92;
+    const endMs = Date.parse(`${all[all.length - 1].d}T00:00:00Z`);
+    const cutMs = endMs - days * 86400 * 1000;
+    return all.filter((p) => Date.parse(`${p.d}T00:00:00Z`) >= cutMs);
+  }
 
+  function updateStockChartHeader() {
+    const item = state.bySymbol[state.activeSymbol] || state.stocks[0] || state.indices[0];
+    if (!item) return;
+    state.activeSymbol = item.symbol;
+    state.chartPoints = getStockSeriesForRange(item, state.chartRange);
+
+    const symEl = document.getElementById("stock-chart-active-symbol");
+    const nameEl = document.getElementById("stock-chart-active-name");
+    const priceEl = document.getElementById("stock-chart-price");
+    const chgEl = document.getElementById("stock-chart-change-badge");
+    const rangeLbl = document.getElementById("stock-chart-range-label");
+
+    if (symEl) symEl.textContent = item.symbol;
+    if (nameEl) nameEl.textContent = `${item.nameZh} · ${item.nameEn} (${item.market})`;
+    if (priceEl) priceEl.textContent = `${formatNum(item.price)} ${item.ccy}`;
+    if (chgEl) {
+      chgEl.textContent = `${item.change >= 0 ? "+" : ""}${formatNum(item.change)} (${formatPct(item.changePct)})`;
+      chgEl.className = `badge mono ${item.changePct >= 0 ? "badge-pos" : "badge-neg"}`;
+    }
+    if (rangeLbl) rangeLbl.textContent = state.chartRange;
+
+    const pts = state.chartPoints;
+    const periodChg =
+      pts.length >= 2 ? ((pts[pts.length - 1].c - pts[0].c) / pts[0].c) * 100 : null;
+
+    document.getElementById("stock-stat-prev").textContent = formatNum(item.prevClose);
+    document.getElementById("stock-stat-52w").textContent = `${formatNum(item.low52w)} – ${formatNum(item.high52w)}`;
+    document.getElementById("stock-stat-ma20").textContent = formatNum(item.ma20);
+    const pEl = document.getElementById("stock-stat-period");
+    if (pEl) {
+      pEl.textContent = `${formatPct(periodChg)} · Vol ${formatVolume(item.volume)}`;
+      pEl.style.color = (periodChg ?? 0) >= 0 ? "var(--positive)" : "var(--negative)";
+    }
+  }
+
+  function drawStockChart() {
+    const canvas = document.getElementById("stock-trend-canvas");
+    if (!canvas) return;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, rect.width, rect.height);
+
+    const pts = state.chartPoints;
+    if (!pts || pts.length < 2) return;
+
+    const item = state.bySymbol[state.activeSymbol];
+    const targetVal = state.targets[state.activeSymbol];
+
+    const styles = getComputedStyle(document.documentElement);
+    const colLine = styles.getPropertyValue("--chart-line").trim();
+    const colAreaTop = styles.getPropertyValue("--chart-area-top").trim();
+    const colAreaBot = styles.getPropertyValue("--chart-area-bottom").trim();
+    const colGrid = styles.getPropertyValue("--chart-grid").trim();
+    const colMuted = styles.getPropertyValue("--text-muted").trim();
+    const colPrimary = styles.getPropertyValue("--text-primary").trim();
+    const colSurface = styles.getPropertyValue("--bg-elevated").trim();
+    const colBorder = styles.getPropertyValue("--border-strong").trim();
+    const colMa20 = styles.getPropertyValue("--info").trim();
+    const colTarget = styles.getPropertyValue("--positive").trim();
+
+    let minVal = Math.min(...pts.map((p) => p.c));
+    let maxVal = Math.max(...pts.map((p) => p.c));
+    if (item?.ma20 != null) {
+      minVal = Math.min(minVal, item.ma20);
+      maxVal = Math.max(maxVal, item.ma20);
+    }
+    if (targetVal != null && Number.isFinite(Number(targetVal))) {
+      const tv = Number(targetVal);
+      if (tv >= minVal * 0.7 && tv <= maxVal * 1.3) {
+        minVal = Math.min(minVal, tv);
+        maxVal = Math.max(maxVal, tv);
+      }
+    }
+
+    const span = maxVal - minVal || 1;
+    const yMin = minVal - span * 0.1;
+    const yMax = maxVal + span * 0.1;
+    const ySpan = yMax - yMin;
+
+    const padL = 62;
+    const padR = 14;
+    const padT = 14;
+    const padB = 26;
+    const plotW = rect.width - padL - padR;
+    const plotH = rect.height - padT - padB;
+
+    const xOf = (i) => padL + (i / (pts.length - 1)) * plotW;
+    const yOf = (v) => padT + (1 - (v - yMin) / ySpan) * plotH;
+
+    // Grid & Y labels
+    ctx.font = "500 11px 'JetBrains Mono', monospace";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (let i = 0; i <= 4; i++) {
+      const r = i / 4;
+      const val = yMax - r * ySpan;
+      const y = padT + r * plotH;
+      ctx.strokeStyle = colGrid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(rect.width - padR, y);
+      ctx.stroke();
+
+      ctx.fillStyle = colMuted;
+      ctx.fillText(formatNum(val, val >= 1000 ? 0 : 2), padL - 8, y);
+    }
+
+    // X date ticks
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    const ticks = Math.min(5, pts.length);
+    for (let i = 0; i < ticks; i++) {
+      const idx = Math.round((i / (ticks - 1)) * (pts.length - 1));
+      ctx.fillStyle = colMuted;
+      ctx.fillText(pts[idx].d.slice(5), xOf(idx), padT + plotH + 7);
+    }
+
+    // MA20 reference line & Target reference line
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 1.25;
+    if (item?.ma20 != null) {
+      const yMa = yOf(item.ma20);
+      ctx.strokeStyle = colMa20;
+      ctx.beginPath();
+      ctx.moveTo(padL, yMa);
+      ctx.lineTo(rect.width - padR, yMa);
+      ctx.stroke();
+    }
+    if (targetVal != null && Number.isFinite(Number(targetVal))) {
+      const tv = Number(targetVal);
+      if (tv >= yMin && tv <= yMax) {
+        const yT = yOf(tv);
+        ctx.strokeStyle = colTarget;
+        ctx.beginPath();
+        ctx.moveTo(padL, yT);
+        ctx.lineTo(rect.width - padR, yT);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Area fill
+    const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+    grad.addColorStop(0, colAreaTop);
+    grad.addColorStop(1, colAreaBot);
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      const x = xOf(i);
+      const y = yOf(p.c);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.lineTo(xOf(pts.length - 1), padT + plotH);
+    ctx.lineTo(xOf(0), padT + plotH);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Closing price line
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      const x = xOf(i);
+      const y = yOf(p.c);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = colLine;
+    ctx.lineWidth = 2.1;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+
+    // Hover crosshair
+    const hoverEl = document.getElementById("stock-chart-hover");
+    if (state.hoverIndex != null && pts[state.hoverIndex]) {
+      const pt = pts[state.hoverIndex];
+      const hx = xOf(state.hoverIndex);
+      const hy = yOf(pt.c);
+      ctx.save();
+      ctx.strokeStyle = colBorder;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(hx, padT);
+      ctx.lineTo(hx, padT + plotH);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(hx, hy, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = colLine;
+      ctx.fill();
+      ctx.strokeStyle = colSurface;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const vsStart = ((pt.c - pts[0].c) / pts[0].c) * 100;
+      const txt = `${pt.d} · ${formatNum(pt.c)} (${formatPct(vsStart)})`;
+      if (hoverEl) hoverEl.textContent = txt;
+
+      ctx.font = "600 11px 'JetBrains Mono', monospace";
+      const tw = ctx.measureText(txt).width + 14;
+      const tx = Math.min(Math.max(hx - tw / 2, padL + 2), rect.width - padR - tw - 2);
+      const ty = hy > padT + 36 ? hy - 30 : hy + 10;
+      ctx.fillStyle = colSurface;
+      ctx.strokeStyle = colBorder;
+      ctx.beginPath();
+      ctx.roundRect(tx, ty, tw, 22, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = colPrimary;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(txt, tx + 7, ty + 11);
+    } else if (hoverEl) {
+      hoverEl.textContent = "移動滑鼠或輕觸圖表查看每日收市價";
+    }
+  }
+
+  function renderAllStocks() {
+    renderIndices();
+    renderWatchlist();
+    updateStockChartHeader();
+    if (state.activeTab === "stocks") {
+      drawStockChart();
+    }
+  }
+
+  function selectStock(symbol) {
+    if (!state.bySymbol[symbol]) return;
+    state.activeSymbol = symbol;
+    state.hoverIndex = null;
+    renderAllStocks();
+  }
+
+  function wireEvents() {
     document.querySelectorAll(".workspace-tab").forEach((btn) => {
       btn.addEventListener("click", () => switchWorkspaceTab(btn.dataset.workspaceTab));
+    });
+
+    document.getElementById("stock-indices-grid")?.addEventListener("click", (e) => {
+      const tile = e.target.closest("[data-select-stock]");
+      if (tile) selectStock(tile.dataset.selectStock);
     });
 
     document.querySelectorAll("[data-stock-market]").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("[data-stock-market]").forEach((b) => b.classList.remove("is-active"));
         btn.classList.add("is-active");
-        activeMarketFilter = btn.dataset.stockMarket;
+        state.marketFilter = btn.dataset.stockMarket;
         renderWatchlist();
       });
+    });
+
+    document.getElementById("stock-search-input")?.addEventListener("input", (e) => {
+      state.searchQuery = e.target.value;
+      renderWatchlist();
     });
 
     document.querySelectorAll("[data-stock-range]").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("[data-stock-range]").forEach((b) => b.classList.remove("is-active"));
         btn.classList.add("is-active");
-        const rangeLbl = document.getElementById("stock-chart-range-label");
-        if (rangeLbl) rangeLbl.textContent = btn.dataset.stockRange;
+        state.chartRange = btn.dataset.stockRange;
+        state.hoverIndex = null;
+        updateStockChartHeader();
+        drawStockChart();
       });
     });
 
@@ -162,40 +618,99 @@
       const nameInput = document.getElementById("stock-name-input");
       const targetInput = document.getElementById("stock-target-input");
 
-      const symbol = (symInput?.value || "").trim().toUpperCase();
+      const { symbol, market, ccy } = normalizeTicker(symInput?.value);
       if (!symbol) return;
 
-      const market = detectMarket(symbol);
-      const name = (nameInput?.value || "").trim() || symbol;
-      const target = (targetInput?.value || "").trim();
+      const targetVal = Number(targetInput?.value);
+      if (Number.isFinite(targetVal) && targetVal > 0) {
+        state.targets[symbol] = targetVal;
+      }
 
-      watchlist = [
-        { symbol, market, name, target, note: "已儲存於本地清單" },
-        ...watchlist.filter((w) => w.symbol !== symbol),
-      ];
-      saveWatchlist();
+      if (!state.bySymbol[symbol]) {
+        const nameZh = (nameInput?.value || "").trim() || symbol;
+        state.customStocks = [
+          { symbol, market, nameZh, ccy },
+          ...state.customStocks.filter((s) => s.symbol !== symbol),
+        ];
+      } else {
+        selectStock(symbol);
+      }
+
+      saveLocalPrefs();
       if (symInput) symInput.value = "";
       if (nameInput) nameInput.value = "";
       if (targetInput) targetInput.value = "";
-      renderWatchlist();
+      renderAllStocks();
     });
 
     document.getElementById("stock-watchlist-body")?.addEventListener("click", (e) => {
-      const rm = e.target.closest(".js-stock-remove");
-      if (rm) {
-        watchlist = watchlist.filter((w) => w.symbol !== rm.dataset.symbol);
-        saveWatchlist();
-        renderWatchlist();
+      const chartBtn = e.target.closest(".js-stock-chart");
+      if (chartBtn) {
+        selectStock(chartBtn.dataset.symbol);
         return;
       }
-      const sel = e.target.closest(".js-stock-select");
-      if (sel) {
-        const title = document.getElementById("stock-chart-active-symbol");
-        if (title) title.textContent = sel.dataset.symbol;
+      const rmBtn = e.target.closest(".js-stock-remove");
+      if (rmBtn) {
+        const sym = rmBtn.dataset.symbol;
+        state.customStocks = state.customStocks.filter((s) => s.symbol !== sym);
+        delete state.targets[sym];
+        saveLocalPrefs();
+        renderAllStocks();
+        return;
+      }
+      const tgtBtn = e.target.closest(".js-stock-target");
+      if (tgtBtn) {
+        const sym = tgtBtn.dataset.symbol;
+        const cur = state.bySymbol[sym]?.price;
+        const suggested = cur ? (cur * 0.95).toFixed(2) : "";
+        const entered = window.prompt(`設定 ${sym} 目標買入價（留空則清除目標價）：`, state.targets[sym] ?? suggested);
+        if (entered === null) return;
+        const num = Number(entered.trim());
+        if (!entered.trim() || !Number.isFinite(num) || num <= 0) {
+          delete state.targets[sym];
+        } else {
+          state.targets[sym] = num;
+        }
+        saveLocalPrefs();
+        renderAllStocks();
       }
     });
 
-    renderWatchlist();
+    // Canvas hover/touch
+    const canvas = document.getElementById("stock-trend-canvas");
+    if (canvas) {
+      const onMove = (clientX) => {
+        const pts = state.chartPoints;
+        if (!pts.length) return;
+        const rect = canvas.getBoundingClientRect();
+        const padL = 62;
+        const padR = 14;
+        const plotW = rect.width - padL - padR;
+        const rel = Math.min(Math.max(clientX - rect.left - padL, 0), plotW);
+        const idx = Math.round((rel / plotW) * (pts.length - 1));
+        if (state.hoverIndex !== idx) {
+          state.hoverIndex = idx;
+          drawStockChart();
+        }
+      };
+      canvas.addEventListener("mousemove", (e) => onMove(e.clientX));
+      canvas.addEventListener("touchmove", (e) => { if (e.touches.length) onMove(e.touches[0].clientX); }, { passive: true });
+      canvas.addEventListener("mouseleave", () => { state.hoverIndex = null; drawStockChart(); });
+    }
+
+    // Re-draw stock chart on theme toggle or window resize
+    document.getElementById("btn-theme-toggle")?.addEventListener("click", () => {
+      setTimeout(() => { if (state.activeTab === "stocks") drawStockChart(); }, 20);
+    });
+    window.addEventListener("resize", () => {
+      if (state.activeTab === "stocks") drawStockChart();
+    });
+  }
+
+  function init() {
+    loadLocalPrefs();
+    wireEvents();
+    loadStockData();
 
     if (window.location.hash === "#stocks") {
       switchWorkspaceTab("stocks");
