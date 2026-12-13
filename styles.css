@@ -2137,3 +2137,8 @@ input:focus-visible {
   color: var(--brand-crimson);
   font-weight: 700;
 }
+
+/* CRITICAL FIX: Ensure HTML [hidden] attribute ALWAYS wins over display:block / display:flex on sub-tab panes */
+[hidden] {
+  display: none !important;
+}
