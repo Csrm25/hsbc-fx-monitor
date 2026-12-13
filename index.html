@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+HK:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261213-6" />
+  <link rel="stylesheet" href="./styles.css?v=20261213-7" />
 </head>
 <body>
   <div class="top-crimson-bar"></div>
@@ -696,7 +696,9 @@
               <p id="stock-chart-active-name">載入中...</p>
             </div>
             <div class="segmented stock-range-strip" role="group" aria-label="股票圖表週期">
-              <button type="button" class="seg-btn" data-stock-range="5D">5D</button>
+              <button type="button" class="seg-btn" data-stock-range="1H">1H</button>
+              <button type="button" class="seg-btn" data-stock-range="1D">1D</button>
+              <button type="button" class="seg-btn" data-stock-range="1W">1W</button>
               <button type="button" class="seg-btn" data-stock-range="1M">1M</button>
               <button type="button" class="seg-btn is-active" data-stock-range="3M">3M</button>
               <button type="button" class="seg-btn" data-stock-range="6M">6M</button>
@@ -817,7 +819,7 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="./app.js?v=20261213-6" defer></script>
-  <script src="./stocks-shell.js?v=20261213-6" defer></script>
+  <script src="./app.js?v=20261213-7" defer></script>
+  <script src="./stocks-shell.js?v=20261213-7" defer></script>
 </body>
 </html>

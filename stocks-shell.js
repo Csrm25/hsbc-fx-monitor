@@ -410,12 +410,34 @@
   }
 
   function getStockSeriesForRange(item, rangeKey) {
+    if (rangeKey === "1H" || rangeKey === "1D" || rangeKey === "1W") {
+      const intra = item?.intraday || [];
+      if (intra.length >= 2) {
+        const rsiIntra = computeWilderRsiArray(intra, 14);
+        const enrichedIntra = intra.map((p, idx) => ({ ...p, rsi: rsiIntra[idx] }));
+        if (rangeKey === "1W") return enrichedIntra;
+
+        const last = enrichedIntra[enrichedIntra.length - 1];
+        if (rangeKey === "1D") {
+          const lastDay = last.d.slice(0, 5); // "MM-DD"
+          const dayPts = enrichedIntra.filter((p) => p.d.slice(0, 5) === lastDay);
+          return dayPts.length >= 2 ? dayPts : enrichedIntra.slice(-24);
+        }
+        // 1H: last 65 minutes of 5-minute intraday bars
+        const cutoffTs = (last.t || 0) - 65 * 60;
+        const hrPts = last.t
+          ? enrichedIntra.filter((p) => p.t >= cutoffTs)
+          : enrichedIntra.slice(-13);
+        return hrPts.length >= 2 ? hrPts : enrichedIntra.slice(-13);
+      }
+    }
+
     const all = item?.series || [];
     if (!all.length) return [];
     const rsiFull = computeWilderRsiArray(all, 14);
     const enriched = all.map((p, idx) => ({ ...p, rsi: rsiFull[idx] }));
 
-    if (rangeKey === "5D") {
+    if (rangeKey === "1W") {
       return enriched.slice(-6);
     }
     if (rangeKey === "YTD") {
@@ -684,16 +706,22 @@
       ctx.fillText(formatNum(val, val >= 1000 ? 0 : 2), padL - 5, y);
     }
 
-    // X date ticks (show YY-MM for 3Y/5Y, MM-DD for shorter windows)
+    // X date/time ticks (HH:MM for 1H/1D, MM-DD for 1W..1Y, YY-MM for 3Y/5Y)
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
+    const isIntradayShort = state.chartRange === "1H" || state.chartRange === "1D";
+    const isIntradayWeek = state.chartRange === "1W";
     const showYear = state.chartRange === "3Y" || state.chartRange === "5Y";
     const maxTicks = Math.max(2, Math.min(6, Math.floor(plotW / (isCompact ? 62 : 76))));
     const ticks = Math.min(maxTicks, pts.length);
     for (let i = 0; i < ticks; i++) {
       const idx = Math.round((i / (ticks - 1)) * (pts.length - 1));
       ctx.fillStyle = colMuted;
-      const dStr = showYear ? pts[idx].d.slice(2, 7) : pts[idx].d.slice(5);
+      const rawD = pts[idx].d;
+      let dStr = rawD.slice(5);
+      if (isIntradayShort && rawD.includes(" ")) dStr = rawD.split(" ")[1];
+      else if (isIntradayWeek && rawD.includes(" ")) dStr = rawD.split(" ")[0];
+      else if (showYear) dStr = rawD.slice(2, 7);
       ctx.fillText(dStr, xOf(idx), padT + plotH + 6);
     }
 

@@ -14,6 +14,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any
+from zoneinfo import ZoneInfo
+
+HKT = ZoneInfo("Asia/Hong_Kong")
+NY_TZ = ZoneInfo("America/New_York")
 
 YAHOO_CHART_BASE = "https://query1.finance.yahoo.com/v8/finance/chart"
 CNN_FG_URL = "https://production.dataviz.cnn.io/index/fearandgreed/graphdata"
@@ -178,6 +182,9 @@ def fetch_symbol(entry: dict[str, Any], retries: int = 2) -> dict[str, Any] | No
             # Strip volume from older points to keep JSON lightweight on mobile
             slim_series = [{"d": p["d"], "c": p["c"]} for p in compact_series]
 
+            # Fetch 5-minute intraday data (5 trading days) for 1H / 1D / 1W charts
+            intraday = fetch_intraday(sym, entry["market"])
+
             market_time = meta.get("regularMarketTime")
             quote_time_utc = (
                 dt.datetime.fromtimestamp(market_time, tz=dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -198,6 +205,7 @@ def fetch_symbol(entry: dict[str, Any], retries: int = 2) -> dict[str, Any] | No
                 "volume": full_daily[-1]["v"],
                 "quoteTimeUtc": quote_time_utc,
                 "series": slim_series,
+                "intraday": intraday,
             }
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, KeyError) as exc:
             last_err = exc
@@ -205,6 +213,47 @@ def fetch_symbol(entry: dict[str, Any], retries: int = 2) -> dict[str, Any] | No
                 time.sleep(1.5)
     print(f"[warn] Failed to fetch {sym}: {last_err}", file=sys.stderr)
     return None
+
+
+def fetch_intraday(sym: str, market: str) -> list[dict[str, Any]]:
+    url = f"{YAHOO_CHART_BASE}/{urllib.parse.quote(sym)}?range=5d&interval=5m"
+    headers = {
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
+        "Accept": "application/json",
+    }
+    tz = HKT if market == "HKEX" else NY_TZ
+    try:
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            raw = json.loads(resp.read().decode("utf-8"))
+        result = (raw.get("chart") or {}).get("result")
+        if not result:
+            return []
+        r0 = result[0]
+        timestamps = r0.get("timestamp") or []
+        closes = ((r0.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []
+
+        pts = []
+        for ts, cl in zip(timestamps, closes):
+            if cl is None:
+                continue
+            local_dt = dt.datetime.fromtimestamp(ts, tz=tz)
+            pts.append({
+                "t": int(ts),
+                "d": local_dt.strftime("%m-%d %H:%M"),
+                "c": round(float(cl), 4),
+            })
+
+        if not pts:
+            return []
+
+        # Keep full 5-min bars for the latest trading day, and 15-min (every 3rd bar) for earlier days
+        last_day = pts[-1]["d"][:5]
+        earlier = [p for p in pts if p["d"][:5] != last_day][::3]
+        latest_day = [p for p in pts if p["d"][:5] == last_day]
+        return earlier + latest_day
+    except Exception:
+        return []
 
 
 def load_existing(path: pathlib.Path) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any] | None]:
