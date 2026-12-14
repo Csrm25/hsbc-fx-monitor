@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+HK:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261213-13" />
+  <link rel="stylesheet" href="./styles.css?v=20261214-14" />
 </head>
 <body>
   <div class="top-crimson-bar"></div>
@@ -94,8 +94,8 @@
         <button type="button" class="subtab-btn" data-fx-subtab="alerts" role="tab" aria-selected="false">到價監察</button>
       </div>
       <div class="meta-timestamps">
-        <span><span data-i18n="lblHsbcTime">HSBC 牌價：</span><strong class="mono" id="hsbc-quote-time">載入中...</strong></span>
-        <span><span data-i18n="lblSnapshotTime">每小時快照：</span><strong class="mono" id="snapshot-time">載入中...</strong></span>
+        <span><span data-i18n="lblLocalFetchTime">程式最後拉取（本地）：</span><strong class="mono" id="last-fetch-local-time" style="color:var(--positive);">連線中...</strong></span>
+        <span><span data-i18n="lblHsbcTime">HSBC 官方牌價：</span><strong class="mono" id="hsbc-quote-time">載入中...</strong></span>
       </div>
     </nav>
 
@@ -836,7 +836,7 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="./app.js?v=20261213-13" defer></script>
-  <script src="./stocks-shell.js?v=20261213-13" defer></script>
+  <script src="./app.js?v=20261214-14" defer></script>
+  <script src="./stocks-shell.js?v=20261214-14" defer></script>
 </body>
 </html>

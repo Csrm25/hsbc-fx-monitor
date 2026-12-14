@@ -581,20 +581,40 @@
     if (btn) btn.disabled = true;
     if (icon) icon.textContent = "⟳";
 
+    const ts = Date.now();
+    const customProxy = (localStorage.getItem("hsbc_custom_proxy_url") || "").trim().replace(/\/+$/, "");
+    const hsbcBase = customProxy || HSBC_API_BASE;
+    const noCacheOpts = {
+      cache: "no-store",
+      headers: {
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+      },
+    };
+
     try {
       const [zhRes, enRes, latestFfRes] = await Promise.all([
-        fetch(`${HSBC_API_BASE}?locale=zh_HK`, { cache: "no-store" }),
-        fetch(`${HSBC_API_BASE}?locale=en_HK`, { cache: "no-store" }),
-        fetch(`${FRANKFURTER_API_BASE}/latest?base=HKD`, { cache: "no-store" }),
+        fetch(`${hsbcBase}?locale=zh_HK&_t=${ts}`, noCacheOpts),
+        fetch(`${hsbcBase}?locale=en_HK&_t=${ts}`, noCacheOpts),
+        fetch(`${FRANKFURTER_API_BASE}/latest?base=HKD&_t=${ts}`, { cache: "no-store" }),
       ]);
 
       if (!zhRes.ok || !enRes.ok) {
-        throw new Error("HSBC HK API 暫時未能回應");
+        throw new Error(`HSBC HK API HTTP ${zhRes.status}/${enRes.status}`);
       }
 
       const zhJson = await zhRes.json();
       const enJson = await enRes.json();
       const ffJson = latestFfRes.ok ? await latestFfRes.json() : null;
+
+      // Record exact local browser timestamp of this live HSBC API pull
+      const nowLocal = new Date();
+      state.lastFetchLocalTime = nowLocal.toLocaleTimeString([], {
+        hour12: false,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+      state.lastFetchFullLocal = nowLocal.toLocaleString([], { hour12: false });
 
       const enByCcy = {};
       for (const item of enJson.detailRates || []) {
@@ -783,9 +803,14 @@
   function renderHeaderAndKpis() {
     const meta = state.data?.meta || {};
     const hsbcTimeEl = document.getElementById("hsbc-quote-time");
-    const snapTimeEl = document.getElementById("snapshot-time");
+    const localFetchEl = document.getElementById("last-fetch-local-time");
     if (hsbcTimeEl) hsbcTimeEl.textContent = meta.hsbcLatestUpdate || "—";
-    if (snapTimeEl) snapTimeEl.textContent = meta.generatedAtHkt || meta.generatedAtUtc || "—";
+    if (localFetchEl) {
+      localFetchEl.textContent = state.lastFetchLocalTime || (state.lang === "en" ? "Connecting..." : "連線中...");
+      if (state.lastFetchFullLocal) {
+        localFetchEl.title = state.lastFetchFullLocal;
+      }
+    }
 
     const disc = state.tableApplyFc ? state.discountPct : 0;
 
