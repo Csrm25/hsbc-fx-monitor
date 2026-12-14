@@ -1,8 +1,8 @@
 {
   "meta": {
-    "generatedAtUtc": "2026-12-14T13:16:21Z",
-    "generatedAtHkt": "2026-12-14 21:16:21 HKT",
-    "hsbcLatestUpdate": "2026-12-14 20:43:51 +0800",
+    "generatedAtUtc": "2026-12-14T15:20:14Z",
+    "generatedAtHkt": "2026-12-14 23:20:14 HKT",
+    "hsbcLatestUpdate": "2026-12-14 22:43:55 +0800",
     "sources": {
       "hsbcZhHk": "https://rbwm-api.hsbc.com.hk/digital-pws-tools-investments-eapi-prod-proxy/v1/investments/exchange-rate?locale=zh_HK",
       "hsbcEnHk": "https://rbwm-api.hsbc.com.hk/digital-pws-tools-investments-eapi-prod-proxy/v1/investments/exchange-rate?locale=en_HK",
@@ -35,12 +35,12 @@
       "ccy": "USD",
       "nameZh": "美元",
       "nameEn": "US Dollar",
-      "lastUpdateDate": "2026-12-14 20:39:51 +0800",
-      "ttBuy": 7.8004,
-      "ttSell": 7.8651,
-      "ttMid": 7.83275,
-      "ttSpread": 0.0647,
-      "ttSpreadPct": 0.826,
+      "lastUpdateDate": "2026-12-14 22:43:55 +0800",
+      "ttBuy": 7.8015,
+      "ttSell": 7.8661,
+      "ttMid": 7.8338,
+      "ttSpread": 0.0646,
+      "ttSpreadPct": 0.8246,
       "notesBuy": 7.7693,
       "notesSell": 7.8956,
       "notesMid": 7.83245,
@@ -48,88 +48,88 @@
       "notesSpreadPct": 1.6125,
       "marketMidHkd": 7.832694,
       "change7dPct": -0.016,
-      "change30dPct": -0.164,
-      "change90dPct": -0.117
+      "change30dPct": -0.172,
+      "change90dPct": -0.149
     },
     {
       "ccy": "AUD",
       "nameZh": "澳元",
       "nameEn": "Australian Dollar",
-      "lastUpdateDate": "2026-12-14 20:43:51 +0800",
-      "ttBuy": 5.0411,
-      "ttSell": 5.1185,
-      "ttMid": 5.0798,
+      "lastUpdateDate": "2026-12-14 22:43:55 +0800",
+      "ttBuy": 5.0314,
+      "ttSell": 5.1088,
+      "ttMid": 5.0701,
       "ttSpread": 0.0774,
-      "ttSpreadPct": 1.5237,
+      "ttSpreadPct": 1.5266,
       "notesBuy": 5.0252,
       "notesSell": 5.1573,
       "notesMid": 5.09125,
       "notesSpread": 0.1321,
       "notesSpreadPct": 2.5946,
-      "marketMidHkd": 5.117445,
-      "change7dPct": -0.548,
-      "change30dPct": -4.908,
-      "change90dPct": -9.022
+      "marketMidHkd": 5.079752,
+      "change7dPct": -1.636,
+      "change30dPct": -4.582,
+      "change90dPct": -9.123
     },
     {
       "ccy": "CAD",
       "nameZh": "加拿大元",
       "nameEn": "Canadian Dollar",
-      "lastUpdateDate": "2026-12-14 20:43:51 +0800",
-      "ttBuy": 5.3917,
-      "ttSell": 5.4782,
-      "ttMid": 5.43495,
+      "lastUpdateDate": "2026-12-14 22:43:55 +0800",
+      "ttBuy": 5.3905,
+      "ttSell": 5.477,
+      "ttMid": 5.43375,
       "ttSpread": 0.0865,
-      "ttSpreadPct": 1.5916,
+      "ttSpreadPct": 1.5919,
       "notesBuy": 5.3686,
       "notesSell": 5.5166,
       "notesMid": 5.4426,
       "notesSpread": 0.148,
       "notesSpreadPct": 2.7193,
-      "marketMidHkd": 5.459409,
-      "change7dPct": -0.557,
-      "change30dPct": -0.944,
-      "change90dPct": -3.527
+      "marketMidHkd": 5.432126,
+      "change7dPct": -1.418,
+      "change30dPct": -1.287,
+      "change90dPct": -3.607
     },
     {
       "ccy": "EUR",
       "nameZh": "歐羅",
       "nameEn": "Euro",
-      "lastUpdateDate": "2026-12-14 20:43:51 +0800",
-      "ttBuy": 8.3534,
-      "ttSell": 8.4978,
-      "ttMid": 8.4256,
+      "lastUpdateDate": "2026-12-14 22:43:55 +0800",
+      "ttBuy": 8.3493,
+      "ttSell": 8.4937,
+      "ttMid": 8.4215,
       "ttSpread": 0.1444,
-      "ttSpreadPct": 1.7138,
+      "ttSpreadPct": 1.7147,
       "notesBuy": 8.3186,
       "notesSell": 8.5429,
       "notesMid": 8.43075,
       "notesSpread": 0.2243,
       "notesSpreadPct": 2.6605,
-      "marketMidHkd": 8.475295,
-      "change7dPct": 0.17,
-      "change30dPct": -2.916,
-      "change90dPct": -6.763
+      "marketMidHkd": 8.42389,
+      "change7dPct": -1.028,
+      "change30dPct": -2.856,
+      "change90dPct": -6.933
     },
     {
       "ccy": "JPY",
       "nameZh": "日圓",
       "nameEn": "Japanese Yen",
-      "lastUpdateDate": "2026-12-14 20:43:51 +0800",
-      "ttBuy": 0.04797,
-      "ttSell": 0.04878,
-      "ttMid": 0.048375,
+      "lastUpdateDate": "2026-12-14 22:43:55 +0800",
+      "ttBuy": 0.048,
+      "ttSell": 0.04881,
+      "ttMid": 0.048405,
       "ttSpread": 0.00081,
-      "ttSpreadPct": 1.6744,
+      "ttSpreadPct": 1.6734,
       "notesBuy": 0.04769,
       "notesSell": 0.04908,
       "notesMid": 0.048385,
       "notesSpread": 0.00139,
       "notesSpreadPct": 2.8728,
-      "marketMidHkd": 0.048591,
-      "change7dPct": -0.107,
-      "change30dPct": -1.38,
-      "change90dPct": -4.554
+      "marketMidHkd": 0.048391,
+      "change7dPct": -0.9,
+      "change30dPct": -1.321,
+      "change90dPct": -4.381
     },
     {
       "ccy": "MYR",
@@ -146,36 +146,36 @@
       "notesMid": null,
       "notesSpread": null,
       "notesSpreadPct": null,
-      "marketMidHkd": 1.877018,
-      "change7dPct": 0.347,
-      "change30dPct": -2.543,
-      "change90dPct": -2.572
+      "marketMidHkd": 1.87663,
+      "change7dPct": -0.276,
+      "change30dPct": -2.233,
+      "change90dPct": -2.228
     },
     {
       "ccy": "NZD",
       "nameZh": "紐西蘭元",
       "nameEn": "New Zealand Dollar",
-      "lastUpdateDate": "2026-12-14 20:43:51 +0800",
-      "ttBuy": 4.1628,
-      "ttSell": 4.2442,
-      "ttMid": 4.2035,
+      "lastUpdateDate": "2026-12-14 22:43:55 +0800",
+      "ttBuy": 4.1598,
+      "ttSell": 4.2412,
+      "ttMid": 4.2005,
       "ttSpread": 0.0814,
-      "ttSpreadPct": 1.9365,
+      "ttSpreadPct": 1.9379,
       "notesBuy": 4.1425,
       "notesSell": 4.267,
       "notesMid": 4.20475,
       "notesSpread": 0.1245,
       "notesSpreadPct": 2.9609,
-      "marketMidHkd": 4.223865,
-      "change7dPct": 0.422,
-      "change30dPct": -3.578,
-      "change90dPct": -7.468
+      "marketMidHkd": 4.20274,
+      "change7dPct": -0.66,
+      "change30dPct": -3.173,
+      "change90dPct": -6.947
     },
     {
       "ccy": "PHP",
       "nameZh": "菲律賓披索",
       "nameEn": "Philippine Peso",
-      "lastUpdateDate": "2026-12-14 20:39:51 +0800",
+      "lastUpdateDate": "2026-12-14 22:43:55 +0800",
       "ttBuy": 0.12,
       "ttSell": 0.124,
       "ttMid": 0.122,
@@ -186,96 +186,96 @@
       "notesMid": 0.125,
       "notesSpread": 0.012,
       "notesSpreadPct": 9.6,
-      "marketMidHkd": 0.122309,
-      "change7dPct": 0.048,
-      "change30dPct": -1.396,
-      "change90dPct": -2.319
+      "marketMidHkd": 0.122175,
+      "change7dPct": 0.081,
+      "change30dPct": -0.633,
+      "change90dPct": -2.189
     },
     {
       "ccy": "GBP",
       "nameZh": "英鎊",
       "nameEn": "Pound Sterling",
-      "lastUpdateDate": "2026-12-14 20:43:51 +0800",
-      "ttBuy": 10.001,
-      "ttSell": 10.166,
-      "ttMid": 10.0835,
+      "lastUpdateDate": "2026-12-14 22:43:55 +0800",
+      "ttBuy": 9.997,
+      "ttSell": 10.162,
+      "ttMid": 10.0795,
       "ttSpread": 0.165,
-      "ttSpreadPct": 1.6363,
+      "ttSpreadPct": 1.637,
       "notesBuy": 9.907,
       "notesSell": 10.28,
       "notesMid": 10.0935,
       "notesSpread": 0.373,
       "notesSpreadPct": 3.6954,
-      "marketMidHkd": 10.149193,
-      "change7dPct": 0.053,
-      "change30dPct": -2.786,
-      "change90dPct": -4.19
+      "marketMidHkd": 10.083593,
+      "change7dPct": -0.877,
+      "change30dPct": -2.832,
+      "change90dPct": -4.665
     },
     {
       "ccy": "CNY",
       "nameZh": "人民幣",
       "nameEn": "Renminbi",
-      "lastUpdateDate": "2026-12-14 20:43:51 +0800",
-      "ttBuy": 1.1627,
-      "ttSell": 1.1769,
-      "ttMid": 1.1698,
+      "lastUpdateDate": "2026-12-14 22:43:55 +0800",
+      "ttBuy": 1.1626,
+      "ttSell": 1.1768,
+      "ttMid": 1.1697,
       "ttSpread": 0.0142,
-      "ttSpreadPct": 1.2139,
+      "ttSpreadPct": 1.214,
       "notesBuy": 1.155,
       "notesSell": 1.1837,
       "notesMid": 1.16935,
       "notesSpread": 0.0287,
       "notesSpreadPct": 2.4544,
-      "marketMidHkd": 1.17247,
-      "change7dPct": -0.163,
-      "change30dPct": -0.311,
-      "change90dPct": 0.297
+      "marketMidHkd": 1.170494,
+      "change7dPct": -0.406,
+      "change30dPct": -0.466,
+      "change90dPct": 0.143
     },
     {
       "ccy": "SGD",
       "nameZh": "新加坡元",
       "nameEn": "Singapore Dollar",
-      "lastUpdateDate": "2026-12-14 20:43:51 +0800",
-      "ttBuy": 5.984,
-      "ttSell": 6.077,
-      "ttMid": 6.0305,
+      "lastUpdateDate": "2026-12-14 22:43:55 +0800",
+      "ttBuy": 5.9835,
+      "ttSell": 6.0765,
+      "ttMid": 6.03,
       "ttSpread": 0.093,
-      "ttSpreadPct": 1.5422,
+      "ttSpreadPct": 1.5423,
       "notesBuy": 5.9425,
       "notesSell": 6.118,
       "notesMid": 6.03025,
       "notesSpread": 0.1755,
       "notesSpreadPct": 2.9103,
-      "marketMidHkd": 6.043392,
-      "change7dPct": 0.006,
-      "change30dPct": -1.209,
-      "change90dPct": -2.29
+      "marketMidHkd": 6.030636,
+      "change7dPct": -0.446,
+      "change30dPct": -0.995,
+      "change90dPct": -2.177
     },
     {
       "ccy": "CHF",
       "nameZh": "瑞士法郎",
       "nameEn": "Swiss Franc",
-      "lastUpdateDate": "2026-12-14 20:43:51 +0800",
-      "ttBuy": 8.9901,
-      "ttSell": 9.1212,
-      "ttMid": 9.05565,
-      "ttSpread": 0.1311,
-      "ttSpreadPct": 1.4477,
+      "lastUpdateDate": "2026-12-14 22:43:55 +0800",
+      "ttBuy": 8.989,
+      "ttSell": 9.1202,
+      "ttMid": 9.0546,
+      "ttSpread": 0.1312,
+      "ttSpreadPct": 1.449,
       "notesBuy": 8.9414,
       "notesSell": 9.1795,
       "notesMid": 9.06045,
       "notesSpread": 0.2381,
       "notesSpreadPct": 2.6279,
-      "marketMidHkd": 9.11577,
-      "change7dPct": -0.638,
-      "change30dPct": -3.573,
-      "change90dPct": -5.223
+      "marketMidHkd": 9.051412,
+      "change7dPct": -1.539,
+      "change30dPct": -3.277,
+      "change90dPct": -5.594
     },
     {
       "ccy": "THB",
       "nameZh": "泰國銖",
       "nameEn": "Thai Baht",
-      "lastUpdateDate": "2026-12-14 20:43:51 +0800",
+      "lastUpdateDate": "2026-12-14 22:43:55 +0800",
       "ttBuy": 0.2262,
       "ttSell": 0.2338,
       "ttMid": 0.23,
@@ -286,17 +286,17 @@
       "notesMid": 0.22985,
       "notesSpread": 0.0269,
       "notesSpreadPct": 11.7033,
-      "marketMidHkd": 0.230649,
-      "change7dPct": 0.268,
-      "change30dPct": -0.957,
-      "change90dPct": -2.749
+      "marketMidHkd": 0.229975,
+      "change7dPct": -0.616,
+      "change30dPct": -0.591,
+      "change90dPct": -2.392
     }
   ],
   "history": {
     "base": "HKD",
     "startDate": "2026-08-31",
-    "endDate": "2026-12-11",
-    "tradingDaysCount": 75,
+    "endDate": "2026-12-14",
+    "tradingDaysCount": 76,
     "series": [
       {
         "date": "2026-08-31",
@@ -1722,6 +1722,25 @@
           "THB": 4.3356,
           "USD": 0.12767
         }
+      },
+      {
+        "date": "2026-12-14",
+        "ratesFromHkd": {
+          "HKD": 1.0,
+          "AUD": 0.19686,
+          "CAD": 0.18409,
+          "CHF": 0.11048,
+          "CNY": 0.85434,
+          "EUR": 0.11871,
+          "GBP": 0.099171,
+          "JPY": 20.665,
+          "MYR": 0.53287,
+          "NZD": 0.23794,
+          "PHP": 8.185,
+          "SGD": 0.16582,
+          "THB": 4.3483,
+          "USD": 0.12767
+        }
       }
     ]
   },
@@ -2545,6 +2564,65 @@
         "CHF": {
           "b": 8.9901,
           "s": 9.1212
+        },
+        "THB": {
+          "b": 0.2262,
+          "s": 0.2338
+        }
+      }
+    },
+    {
+      "capturedAtUtc": "2026-12-14T15:20:14Z",
+      "hourBucket": "2026-12-14T15:00:00Z",
+      "hsbcQuoteTime": "2026-12-14 22:43:55 +0800",
+      "tt": {
+        "USD": {
+          "b": 7.8015,
+          "s": 7.8661
+        },
+        "AUD": {
+          "b": 5.0314,
+          "s": 5.1088
+        },
+        "CAD": {
+          "b": 5.3905,
+          "s": 5.477
+        },
+        "EUR": {
+          "b": 8.3493,
+          "s": 8.4937
+        },
+        "JPY": {
+          "b": 0.048,
+          "s": 0.04881
+        },
+        "MYR": {
+          "b": null,
+          "s": 1.9185
+        },
+        "NZD": {
+          "b": 4.1598,
+          "s": 4.2412
+        },
+        "PHP": {
+          "b": 0.12,
+          "s": 0.124
+        },
+        "GBP": {
+          "b": 9.997,
+          "s": 10.162
+        },
+        "CNY": {
+          "b": 1.1626,
+          "s": 1.1768
+        },
+        "SGD": {
+          "b": 5.9835,
+          "s": 6.0765
+        },
+        "CHF": {
+          "b": 8.989,
+          "s": 9.1202
         },
         "THB": {
           "b": 0.2262,
