@@ -250,7 +250,23 @@ export default {
     if (path === "/stocks") {
       return handleStocks(request, env, ctx, reqUrl);
     }
-    if (path === "/" || path === "/health") {
+    if (path === "/") {
+      const accept = request.headers.get("Accept") || "";
+      if (accept.includes("text/html")) {
+        return Response.redirect("https://csrm25.github.io/hsbc-fx-monitor/", 302);
+      }
+      return jsonResponse(
+        {
+          ok: true,
+          service: "hsbc-fx-monitor-proxy",
+          ui: "https://csrm25.github.io/hsbc-fx-monitor/",
+          routes: ["/fx?locale=zh_HK|en_HK", "/stocks?symbols=^HSI,0700.HK,AAPL", "/health"],
+        },
+        200,
+        buildCorsHeaders(request)
+      );
+    }
+    if (path === "/health") {
       return jsonResponse(
         {
           ok: true,
