@@ -174,6 +174,56 @@
     }
   }
 
+  async function refreshLiveStocks() {
+    const workerBase = (window.LIVE_API_BASE_URL || "").trim().replace(/\/+$/, "");
+    const activeItems = [...state.indices, ...state.stocks];
+    if (!workerBase || !activeItems.length) {
+      await loadStockData();
+      return;
+    }
+
+    const symbols = activeItems.map((it) => it.symbol).filter(Boolean).slice(0, 40);
+    try {
+      const resp = await fetch(
+        `${workerBase}/stocks?symbols=${encodeURIComponent(symbols.join(","))}&_t=${Date.now()}`,
+        { cache: "no-store" }
+      );
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const payload = await resp.json();
+      const quotes = payload?.quotes || {};
+      let updated = 0;
+
+      for (const [sym, q] of Object.entries(quotes)) {
+        const item = state.bySymbol[sym];
+        if (!item || typeof q?.price !== "number") continue;
+        item.price = q.price;
+        if (typeof q.prevClose === "number") item.prevClose = q.prevClose;
+        if (typeof q.change === "number") item.change = q.change;
+        if (typeof q.changePct === "number") item.changePct = q.changePct;
+        if (q.marketState) item.marketState = q.marketState;
+        if (q.regularMarketTime) item.regularMarketTime = q.regularMarketTime;
+        updated++;
+      }
+
+      if (updated > 0) {
+        const timeEl = document.getElementById("stock-update-time");
+        if (timeEl) {
+          timeEl.textContent = new Date().toLocaleTimeString([], {
+            hour12: false,
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          });
+        }
+        renderAllStocks();
+        return;
+      }
+      await loadStockData();
+    } catch {
+      await loadStockData();
+    }
+  }
+
   function renderIndices() {
     const grid = document.getElementById("stock-indices-grid");
     if (!grid) return;
@@ -1199,7 +1249,7 @@
       if (typeof window.hsbcFxRefreshSilent === "function") {
         window.hsbcFxRefreshSilent();
       }
-      loadStockData();
+      refreshLiveStocks();
     };
 
     const restart = () => {

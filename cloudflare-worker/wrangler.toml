@@ -1,0 +1,7 @@
+name = "hsbc-fx-monitor-proxy"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+FX_CACHE_TTL_SEC = "15"
+STOCKS_CACHE_TTL_SEC = "30"

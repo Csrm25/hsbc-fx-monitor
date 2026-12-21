@@ -8,6 +8,11 @@
 (() => {
   "use strict";
 
+  // Single config constant: paste your deployed Cloudflare Worker URL here (no trailing slash).
+  // Example: "https://hsbc-fx-monitor-proxy.<your-subdomain>.workers.dev"
+  const LIVE_API_BASE_URL = "https://rate.csrm25.workers.dev";
+  window.LIVE_API_BASE_URL = window.LIVE_API_BASE_URL || LIVE_API_BASE_URL;
+
   const HSBC_API_BASE =
     "https://rbwm-api.hsbc.com.hk/digital-pws-tools-investments-eapi-prod-proxy/v1/investments/exchange-rate";
   const FRANKFURTER_API_BASE = "https://api.frankfurter.dev/v1";
@@ -583,7 +588,7 @@
 
     const ts = Date.now();
     const customProxy = (localStorage.getItem("hsbc_custom_proxy_url") || "").trim().replace(/\/+$/, "");
-    const hsbcBase = customProxy || HSBC_API_BASE;
+    const workerBase = (window.LIVE_API_BASE_URL || customProxy || "").trim().replace(/\/+$/, "");
     const noCacheOpts = {
       cache: "no-store",
       headers: {
@@ -591,20 +596,49 @@
       },
     };
 
+    // If LIVE_API_BASE_URL is blank, fall back to static hourly JSON snapshot.
+    if (!workerBase) {
+      try {
+        await loadInitialSnapshot();
+        renderAll(true);
+        if (!silent) {
+          showToast(
+            state.lang === "en"
+              ? "LIVE_API_BASE_URL is not set — showing hourly snapshot"
+              : "未設定 LIVE_API_BASE_URL，已顯示每小時快照數據"
+          );
+        }
+      } catch (err) {
+        if (!silent) {
+          showToast(
+            state.lang === "en"
+              ? `Snapshot reload failed (${err.message})`
+              : `快照重新載入失敗（${err.message}）`
+          );
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+        if (icon) icon.textContent = "↻";
+      }
+      return;
+    }
+
+    const fxEndpoint = `${workerBase}/fx`;
+
     try {
       const [zhRes, enRes, latestFfRes] = await Promise.all([
-        fetch(`${hsbcBase}?locale=zh_HK&_t=${ts}`, noCacheOpts),
-        fetch(`${hsbcBase}?locale=en_HK&_t=${ts}`, noCacheOpts),
-        fetch(`${FRANKFURTER_API_BASE}/latest?base=HKD&_t=${ts}`, { cache: "no-store" }),
+        fetch(`${fxEndpoint}?locale=zh_HK&_t=${ts}`, noCacheOpts),
+        fetch(`${fxEndpoint}?locale=en_HK&_t=${ts}`, noCacheOpts),
+        fetch(`${FRANKFURTER_API_BASE}/latest?base=HKD&_t=${ts}`, { cache: "no-store" }).catch(() => null),
       ]);
 
       if (!zhRes.ok || !enRes.ok) {
-        throw new Error(`HSBC HK API HTTP ${zhRes.status}/${enRes.status}`);
+        throw new Error(`Worker FX HTTP ${zhRes.status}/${enRes.status}`);
       }
 
       const zhJson = await zhRes.json();
       const enJson = await enRes.json();
-      const ffJson = latestFfRes.ok ? await latestFfRes.json() : null;
+      const ffJson = latestFfRes && latestFfRes.ok ? await latestFfRes.json() : null;
 
       // Record exact local browser timestamp of this live HSBC API pull
       const nowLocal = new Date();
@@ -698,6 +732,12 @@
         }
       }
     } catch (err) {
+      try {
+        await loadInitialSnapshot();
+        renderAll(true);
+      } catch {
+        // Keep currently rendered state if static fallback also fails
+      }
       if (!silent) {
         showToast(
           state.lang === "en"
