@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAtUtc": "2027-01-01T20:04:02Z",
-    "generatedAtHkt": "2027-01-02 04:04:02 HKT",
+    "generatedAtUtc": "2027-01-01T20:43:44Z",
+    "generatedAtHkt": "2027-01-02 04:43:44 HKT",
     "hsbcLatestUpdate": "2027-01-01 05:57:02 +0800",
     "sources": {
       "hsbcZhHk": "https://rbwm-api.hsbc.com.hk/digital-pws-tools-investments-eapi-prod-proxy/v1/investments/exchange-rate?locale=zh_HK",
@@ -11561,7 +11561,7 @@
       }
     },
     {
-      "capturedAtUtc": "2027-01-01T20:04:02Z",
+      "capturedAtUtc": "2027-01-01T20:43:44Z",
       "hourBucket": "2027-01-01T20:00:00Z",
       "hsbcQuoteTime": "2027-01-01 05:57:02 +0800",
       "tt": {
